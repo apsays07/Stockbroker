@@ -1,0 +1,246 @@
+# RiseUp Enterprise Production-Grade Monolithic Architecture Blueprint (v2.1)
+
+This document specifies the refined enterprise clean architecture design for the **RiseUp** stock brokerage platform. Version 2.1 defines a strict, single-database **Modular Monolith** architecture, deliberately omitting Microservices, Event Sourcing, CQRS, Service Mesh, ELK Stack, and Distributed Transactions. 
+
+It relies on standard **ACID SQL transactions**, direct JPA relationships, Spring Application Events, and central logging/monitoring.
+
+---
+
+## 1. Modular Monolith & Core Clean Architecture Design
+
+The platform operates as a unified, single-process application using **PostgreSQL** as the single source of truth. Data integrity is maintained through standard Spring-managed database transactions (`@Transactional`), avoiding distributed transaction issues.
+
+```mermaid
+graph TD
+    subgraph Client Tier
+        UI[React 19 SPA]
+        WS[WebSocket Client]
+    end
+
+    subgraph Security & Monitoring Layer
+        SEC[Spring Security + JWT Auth]
+        MON[Actuator + Micrometer]
+    end
+
+    subgraph Monolithic Modules
+        AuthModule[Authentication Module]
+        MarketModule[Market Data Module]
+        OrderModule[Orders Module]
+        TradeModule[Trades Module]
+        ReportModule[Reports Module]
+        WalletModule[Wallet Module]
+        PortfolioModule[Portfolio Module]
+    end
+
+    subgraph Database & Shared Cache
+        DB[(PostgreSQL Database)]
+        Redis[(Redis Cache)]
+    end
+
+    UI --> SEC
+    UI --> MON
+    WS --> SEC
+    SEC --> AuthModule
+    SEC --> MarketModule
+    SEC --> OrderModule
+    SEC --> WalletModule
+    SEC --> PortfolioModule
+    SEC --> ReportModule
+    SEC --> TradeModule
+
+    OrderModule -->|Place Order| TradeModule
+    TradeModule -->|Update Cash / Positions| DB
+    MarketModule <-->|Cache Quotes| Redis
+```
+
+### Architectural Principles:
+1. **Unified Database Transactions**: No distributed transactions. Transaction synchronization is handled at the database layer. A trade execution, wallet deduction, and portfolio update happen in a single, atomic `@Transactional` boundary.
+2. **Spring Application Events (In-Process)**: Instead of Kafka/MQ brokers, the application uses local Spring events (`ApplicationEventPublisher`) to trigger asynchronous side effects (e.g. dispatching notification alerts, updating caches) without blocking the main trade execution thread.
+3. **Common Read/Write Model**: Standard domain model mapping. No separate read/write databases (no CQRS). The repository layer queries the same PostgreSQL schemas used for transactions, utilizing indexing and Redis caches for read performance.
+4. **Local Logging & Actuator Monitoring**: System logs are managed locally using the standard SLF4J/Logback pipeline (no ELK/EFK stack). Monitoring endpoints are exposed via Spring Boot Actuator.
+
+---
+
+## 2. Updated Package & Directory Tree
+
+```text
+backend/
+├── pom.xml                                     # Parent Maven descriptor
+├── Dockerfile                                  # Multi-stage production container build
+├── docker-compose.yml                          # Simple local stack (Postgres + Redis)
+│
+├── deploy/                                     # Infrastructure as Code (IaC)
+│   ├── kubernetes/
+│   │   ├── deployment.yaml
+│   │   ├── service.yaml
+│   │   ├── configmap.yaml
+│   │   └── ingress.yaml
+│   └── aws/
+│       └── task-definition.json
+│
+├── src/
+│   ├── main/
+│   │   ├── java/com/riseup/brokerage/
+│   │   │   ├── BrokerageApplication.java       # Main entry point (Auditing & Async enabled)
+│   │   │   │
+│   │   │   ├── core/                           # Shared core components
+│   │   │   │   ├── config/
+│   │   │   │   │   ├── AuditConfig.java
+│   │   │   │   │   ├── SecurityConfig.java
+│   │   │   │   │   ├── CacheConfig.java        # Redis cache manager configuration
+│   │   │   │   │   └── OpenApiConfig.java      # OpenAPI 3 / Swagger configuration
+│   │   │   │   ├── security/
+│   │   │   │   │   ├── JwtTokenProvider.java
+│   │   │   │   │   └── JwtAuthenticationFilter.java
+│   │   │   │   ├── domain/
+│   │   │   │   │   └── BaseEntity.java         # Base JPA entity with auditing and locking
+│   │   │   │   ├── dto/
+│   │   │   │   │   ├── ApiResponse.java
+│   │   │   │   │   └── ErrorResponse.java
+│   │   │   │   ├── exception/
+│   │   │   │   │   └── GlobalExceptionHandler.java
+│   │   │   │   └── constants/
+│   │   │   │       ├── CacheKeys.java
+│   │   │   │       └── ErrorCodes.java
+│   │   │   │
+│   │   │   ├── auth/                           # 1. Authentication Module
+│   │   │   │   ├── controller/AuthController.java
+│   │   │   │   ├── service/AuthService.java
+│   │   │   │   ├── repository/UserRepository.java
+│   │   │   │   └── domain/User.java
+│   │   │   │
+│   │   │   ├── marketdata/                     # 2. Market Data Module
+│   │   │   │   ├── controller/MarketDataController.java
+│   │   │   │   ├── service/MarketDataService.java
+│   │   │   │   ├── scheduler/MarketSimulationScheduler.java # Generates price ticks
+│   │   │   │   ├── cache/RedisMarketCache.java
+│   │   │   │   └── websocket/RealtimeQuotesWebSocketHandler.java # WebSocket price feeds
+│   │   │   │
+│   │   │   ├── watchlist/                      # 3. Watchlist Module
+│   │   │   │   ├── controller/WatchlistController.java
+│   │   │   │   ├── service/WatchlistService.java
+│   │   │   │   ├── repository/WatchlistRepository.java
+│   │   │   │   └── domain/Watchlist.java
+│   │   │   │
+│   │   │   ├── wallet/                         # 4. Wallet Module
+│   │   │   │   ├── controller/WalletController.java
+│   │   │   │   ├── service/WalletService.java
+│   │   │   │   ├── repository/WalletRepository.java
+│   │   │   │   └── domain/Wallet.java
+│   │   │   │
+│   │   │   ├── portfolio/                      # 5. Portfolio Module
+│   │   │   │   ├── controller/PortfolioController.java
+│   │   │   │   ├── service/PortfolioService.java
+│   │   │   │   ├── repository/HoldingRepository.java
+│   │   │   │   └── domain/Holding.java
+│   │   │   │
+│   │   │   ├── orders/                         # 6. Orders Module
+│   │   │   │   ├── controller/OrderController.java
+│   │   │   │   ├── service/OrderService.java
+│   │   │   │   ├── repository/OrderRepository.java
+│   │   │   │   └── domain/Order.java
+│   │   │   │
+│   │   │   ├── trades/                         # 7. Trade Module (Synchronous Execution Engine)
+│   │   │   │   ├── controller/TradeController.java
+│   │   │   │   ├── service/TradeService.java
+│   │   │   │   ├── repository/TradeRepository.java
+│   │   │   │   ├── domain/Trade.java
+│   │   │   │   ├── dto/ (TradeResponse, BrokerageFeeDto)
+│   │   │   │   ├── mapper/TradeMapper.java
+│   │   │   │   └── event/TradeExecutedEvent.java   # Spring Application Event
+│   │   │   │
+│   │   │   ├── reports/                        # 8. Reports Module
+│   │   │   │   ├── controller/ReportController.java
+│   │   │   │   ├── service/ReportService.java
+│   │   │   │   └── dto/ (PlReportDto, TaxReportDto)
+│   │   │   │
+│   │   │   ├── notifications/                  # 9. Notifications Module (Spring Event Listener)
+│   │   │   │   ├── service/NotificationService.java
+│   │   │   │   ├── repository/NotificationRepository.java
+│   │   │   │   ├── domain/Notification.java
+│   │   │   │   └── event/NotificationListener.java # Listens to local TradeExecutedEvent
+│   │   │   │
+│   │   │   ├── ipo/                            # 10. IPO Module
+│   │   │   │   ├── controller/IpoController.java
+│   │   │   │   ├── service/IpoService.java
+│   │   │   │   └── domain/Ipo.java
+│   │   │   │
+│   │   │   ├── admin/                          # 11. Admin Module
+│   │   │   │   ├── controller/AdminController.java
+│   │   │   │   └── service/AdminService.java
+│   │   │   │
+│   │   │   ├── monitoring/                     # 12. Monitoring Module
+│   │   │   │   └── service/MetricsCollectionService.java
+│   │   │   │
+│   │   │   └── assistant/                      # 13. AI Assistant Module
+│   │   │       ├── controller/AssistantController.java
+│   │   │       └── service/AssistantService.java
+│   │   │
+│   │   └── resources/
+│   │       ├── application.properties
+│   │       └── db/migration/
+│   │           ├── V1__baseline_schema.sql
+│   │           └── V2__create_trade_history_table.sql
+│   │
+│   └── test/
+│       └── java/com/riseup/brokerage/
+│           ├── unit/
+│           ├── integration/
+│           ├── security/
+│           └── websocket/
+```
+
+---
+
+## 3. Modulating Core Process Workflows (No Event Sourcing or CQRS)
+
+Without Kafka, matching and ledger updating are handled within standard Spring transactional borders, ensuring strong consistency:
+
+### Transaction Order Execution Pipeline
+```mermaid
+sequenceDiagram
+    participant Client as React Client
+    participant OrderCtrl as OrderController
+    participant OrderSvc as OrderServiceImpl
+    participant TradeSvc as TradeServiceImpl
+    participant DB as PostgreSQL Database
+    participant Publisher as ApplicationEventPublisher
+    participant Listener as NotificationListener
+
+    Client->>OrderCtrl: POST /api/v1/orders (Place Order)
+    OrderCtrl->>OrderSvc: placeOrder(request)
+    activate OrderSvc
+    OrderSvc->>OrderSvc: Validate Margin & Holdings (Read DB)
+    OrderSvc->>TradeSvc: executeTrade(order)
+    activate TradeSvc
+    TradeSvc->>TradeSvc: Calculate Brokerage & Taxes
+    TradeSvc->>DB: Save Trade Record & Update Order Status (Write DB)
+    TradeSvc->>DB: Adjust Wallet Balance & Holdings (Write DB)
+    TradeSvc->>Publisher: publishEvent(TradeExecutedEvent)
+    deactivate TradeSvc
+    OrderSvc-->>OrderCtrl: Return OrderResponse (Status: COMPLETED)
+    deactivate OrderSvc
+    OrderCtrl-->>Client: HTTP 200 (ApiResponse)
+
+    opt Asynchronous Processing
+        Publisher->>Listener: handleTradeExecutedEvent(event)
+        Listener->>DB: Log Notification
+        Listener->>Client: Send Alert via WebSocket
+    end
+```
+
+### Key Mechanisms:
+1. **Atomic Execution**: If the trade logic fails or the user has insufficient margin, the entire transaction is rolled back by Spring's `@Transactional`. No distributed transactions or complex sagas required.
+2. **Spring Events**: The `NotificationListener` listens to the local `TradeExecutedEvent` asynchronously (`@Async`) or synchronously, keeping notification logging decoupled from core trade execution.
+
+---
+
+## 4. Docker, Kubernetes, and AWS Monolithic Configurations
+
+Deployments target a unified service deployment rather than multi-microservice container sets:
+
+* **Docker Compose**: Spins up PostgreSQL, Redis, and the compiled application jar as a single stack (no Kafka instances).
+* **Kubernetes Service**: Routes traffic straight to the backend service deployment using standard sticky sessions or round-robin balancing (no Istio/Linkerd service mesh sidecars).
+
+---
+*End of Blueprint.*
