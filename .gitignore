@@ -1,0 +1,20 @@
+# Root GitIgnore for StockBrokerage project
+
+# Frontend
+stockproj/node_modules/
+stockproj/dist/
+stockproj/dist-ssr/
+stockproj/*.local
+
+# Backend
+backend/target/
+backend/*.class
+
+# OS / Editors
+.vscode/
+.idea/
+.DS_Store
+*.suo
+*.sln
+*.sw?
+*.log

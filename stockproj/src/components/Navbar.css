@@ -1,0 +1,227 @@
+/* ===== NAVBAR (Fixed) ===== */
+.navbar {
+  width: 100%;
+  padding: 12px 32px;
+  background: linear-gradient(90deg, #020617, #1d4ed8, #7c3aed);
+  color: #f9fafb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.45);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  backdrop-filter: blur(6px);
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.logo {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #fee2e2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.nav-links {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 0.95rem;
+  color: #e5e7eb;
+}
+
+.nav-links li {
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.2);
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.nav-links li:hover {
+  background: rgba(248, 250, 252, 0.15);
+  transform: translateY(-1px);
+}
+
+/* ===== NAV RIGHT ===== */
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.search-container {
+  position: relative;
+}
+
+.search-input {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 250, 252, 0.7);
+  outline: none;
+  font-size: 0.9rem;
+  min-width: 220px;
+  background: rgba(15, 23, 42, 0.2);
+  color: #f9fafb;
+}
+
+.search-input::placeholder {
+  color: #cbd5f5;
+}
+
+.login-btn {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid #ffffff;
+  background: radial-gradient(circle at top left, #f97316, #ec4899);
+  color: #f9fafb;
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  transition: all 0.2s ease;
+}
+
+.login-btn:hover {
+  background: radial-gradient(circle at top right, #ea580c, #db2777);
+  transform: translateY(-1px);
+}
+
+/* ===== MEGA MENUS ===== */
+.nav-item {
+  position: relative;
+}
+
+.stock-mega-menu,
+.fno-mega-menu,
+.mf-mega-menu,
+.ipo-mega-menu,
+.more-mega-menu {
+  position: absolute;
+  top: 140%;
+  left: 0;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 20px;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.22);
+  padding: 24px 28px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: all 0.25s ease;
+  z-index: 20;
+}
+
+.stock-mega-menu,
+.fno-mega-menu,
+.mf-mega-menu,
+.ipo-mega-menu {
+  min-width: 780px;
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 24px;
+}
+
+.more-mega-menu {
+  min-width: 620px;
+  max-width: 720px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+
+/* Show on hover */
+.stock-item:hover .stock-mega-menu,
+.stock-mega-menu:hover,
+.fno-item:hover .fno-mega-menu,
+.fno-mega-menu:hover,
+.mf-item:hover .mf-mega-menu,
+.mf-mega-menu:hover,
+.ipo-item:hover .ipo-mega-menu,
+.ipo-mega-menu:hover,
+.more-item:hover .more-mega-menu,
+.more-mega-menu:hover {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+/* Mega menu content */
+.stock-menu-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.stock-menu-image img {
+  width: 130px;
+  height: auto;
+  object-fit: contain;
+}
+
+.stock-menu-left-text h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.stock-menu-left-text p {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.stock-menu-col {
+  padding-left: 24px;
+}
+
+.stock-menu-col + .stock-menu-col {
+  border-left: 1px solid #e5e7eb;
+}
+
+.stock-menu-col h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 3px;
+  color: #111827;
+}
+
+.stock-menu-col p {
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin-bottom: 14px;
+}
+
+/* ===== Navbar Responsive ===== */
+@media (max-width: 900px) {
+  .navbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .stock-mega-menu,
+  .fno-mega-menu,
+  .mf-mega-menu,
+  .ipo-mega-menu,
+  .more-mega-menu {
+    display: none;
+  }
+}

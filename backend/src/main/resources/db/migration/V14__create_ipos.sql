@@ -1,0 +1,17 @@
+CREATE TABLE ipos (
+    id BIGSERIAL PRIMARY KEY,
+    company_name VARCHAR(255) NOT NULL,
+    symbol VARCHAR(20) NOT NULL UNIQUE,
+    price_band_lower NUMERIC(15, 2) NOT NULL DEFAULT 0.00,
+    price_band_upper NUMERIC(15, 2) NOT NULL DEFAULT 0.00,
+    issue_price NUMERIC(15, 2),
+    lot_size INTEGER NOT NULL DEFAULT 1,
+    issue_size BIGINT,
+    open_date TIMESTAMP WITH TIME ZONE,
+    close_date TIMESTAMP WITH TIME ZONE,
+    ipo_status VARCHAR(20) DEFAULT 'OPEN',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_ipos_symbol ON ipos(symbol);
