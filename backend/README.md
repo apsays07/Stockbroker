@@ -46,6 +46,117 @@ The business logic is organized into clean, domain-driven modules inside the `co
 
 ---
 
+## 🗄️ Database Schema & Entities
+
+All database entities extend **`BaseEntity`** to inherit standard audit metadata (`createdAt`, `updatedAt`, `version`). The core schema is structured into the following domains:
+
+### 1. User Authentication (`auth` module)
+- **`User`** (`users` table):
+  - `id` (UUID, PK)
+  - `email` (String, unique, index) - primary login credential.
+  - `passwordHash` (String) - bcrypt hashed password.
+  - `firstName` / `lastName` / `phone` (Strings)
+  - `enabled` / `isActive` / `deleted` (Booleans)
+  - *Relations*: Many-to-Many with `Role`, One-to-One with `Wallet`, One-to-Many with `Watchlist`, `Holding`, `Order`, `IPOSubscription`, `Notification`, and `AuditLog`.
+- **`Role`** (`roles` table):
+  - `id` (Long, PK)
+  - `name` (String, unique) - role identifiers (e.g. `ROLE_USER`, `ROLE_ADMIN`).
+- **`RefreshToken`** (`refresh_tokens` table):
+  - `id` (UUID, PK)
+  - `token` (String, unique) - secure UUID string for session refreshment.
+  - `expiryDate` (Instant) - expiration date.
+
+### 2. Audit Trail (`audit` module)
+- **`AuditLog`** (`audit_logs` table):
+  - `id` (UUID, PK)
+  - `actionType` (Enum: `LOGIN_SUCCESS`, `ORDER_PLACED`, `WALLET_DEPOSIT`, etc.)
+  - `description` (String) - details about the action performed.
+  - `ipAddress` (String) - source IP address of the client.
+
+### 3. Portfolio & Wallet Transactions (`portfolio` & `wallet` modules)
+- **`Wallet`** (`wallets` table):
+  - `id` (UUID, PK)
+  - `balance` (BigDecimal, defaults to 0.0) - user cash balance for trading.
+- **`WalletTransaction`** (`wallet_transactions` table):
+  - `id` (UUID, PK)
+  - `amount` (BigDecimal) - transaction amount.
+  - `type` (Enum: `DEPOSIT`, `WITHDRAW`, `STOCK_BUY`, `STOCK_SELL`, `CHARGES`)
+  - `status` (Enum: `PENDING`, `SUCCESS`, `FAILED`)
+- **`Holding`** (`portfolio_holdings` table):
+  - `id` (UUID, PK)
+  - `stock` (Many-to-One with `Stock`)
+  - `quantity` (Integer) - number of shares held.
+  - `averagePrice` (BigDecimal) - weighted average purchase price.
+
+### 4. Watchlist Management (`watchlist` module)
+- **`Watchlist`** (`watchlists` table):
+  - `id` (UUID, PK)
+  - `name` (String) - custom name (e.g. "My Tech Stocks").
+  - *Relations*: Many-to-Many with `Stock` (joined on `watchlist_stocks` table).
+
+### 5. Core Trading Engine (`orders` & `trades` modules)
+- **`Order`** (`orders` table):
+  - `id` (UUID, PK)
+  - `stock` (Many-to-One with `Stock`)
+  - `quantity` (Integer) - transaction size.
+  - `price` (BigDecimal) - target price (limit) or execution price.
+  - `orderType` (Enum: `MARKET`, `LIMIT`, `SL`, `SL_M`)
+  - `transactionType` (Enum: `BUY`, `SELL`)
+  - `status` (Enum: `PENDING`, `COMPLETED`, `CANCELLED`, `REJECTED`)
+  - `orderTime` (Instant)
+- **`Trade`** (`trades` table):
+  - `id` (UUID, PK)
+  - `order` (Many-to-One with `Order`)
+  - `buyUser` / `sellUser` (Many-to-One with `User` respectively)
+  - `price` (BigDecimal) - final execution price.
+  - `quantity` (Integer) - transaction size.
+  - `timestamp` (Instant)
+
+### 6. Market Data (`marketdata` module)
+- **`Stock`** (`stocks` table):
+  - `id` (UUID, PK)
+  - `symbol` (String, unique, index) - market symbol (e.g., `TCS`, `RELIANCE`).
+  - `name` (String) - full company name.
+  - `exchange` (String, defaults to `NSE`)
+  - `basePrice` (BigDecimal) - reference close price.
+  - `isActive` (Boolean)
+- **`StockPriceHistory`** (`stock_price_history` table):
+  - `id` (UUID, PK)
+  - `stock` (Many-to-One with `Stock`)
+  - `price` (BigDecimal) - recorded price value.
+  - `timestamp` (Instant) - snap time.
+
+### 7. IPO Bids & Subscription (`ipo` module)
+- **`IPO`** (`ipos` table):
+  - `id` (UUID, PK)
+  - `companyName` (String) - IPO issuer name.
+  - `symbol` (String, unique) - listing ticker.
+  - `issueSize` (BigDecimal) - total issue sizing.
+  - `priceBand` (String) - bid pricing range (e.g. `120-125`).
+  - `openDate` / `closeDate` (Instant) - IPO subscription timeframe.
+  - `status` (Enum: `UPCOMING`, `OPEN`, `CLOSED`, `ALLOTTED`)
+- **`IPOSubscription`** (`ipo_subscriptions` table):
+  - `id` (UUID, PK)
+  - `ipo` (Many-to-One with `IPO`)
+  - `quantity` (Integer) - bid quantity (lots).
+  - `bidPrice` (BigDecimal) - target bidding price.
+  - `paymentStatus` (Enum: `PENDING`, `BLOCKED`, `REFUNDED`, `DEBITED`)
+
+### 8. Custom Price Alerts & Messages (`notifications` module)
+- **`PriceAlert`** (`price_alerts` table):
+  - `id` (UUID, PK)
+  - `stock` (Many-to-One with `Stock`)
+  - `targetPrice` (BigDecimal) - target price threshold.
+  - `isTriggered` (Boolean) - true if alert conditions have fired.
+  - `alertType` (Enum: `ABOVE`, `BELOW`)
+- **`Notification`** (`notifications` table):
+  - `id` (UUID, PK)
+  - `message` (String) - body content.
+  - `isRead` (Boolean) - true if read by the client user.
+  - `timestamp` (Instant)
+
+---
+
 ## ⚙️ Setup & Configuration
 
 ### 1. Prerequisites
