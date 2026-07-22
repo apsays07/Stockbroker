@@ -1,6 +1,5 @@
 package com.riseup.backend.marketdata.scheduler;
 
-import com.riseup.backend.marketdata.cache.CacheService;
 import com.riseup.backend.marketdata.domain.Stock;
 import com.riseup.backend.marketdata.domain.StockPriceHistory;
 import com.riseup.backend.marketdata.dto.response.MarketOverviewMessage;
@@ -31,26 +30,23 @@ public class MarketDataScheduler {
 
     private final StockRepository stockRepository;
     private final StockPriceHistoryRepository stockPriceHistoryRepository;
-    private final CacheService cacheService;
     private final MarketWebSocketPublisher webSocketPublisher;
     private final MarketDataService marketDataService;
 
     public MarketDataScheduler(
             StockRepository stockRepository,
             StockPriceHistoryRepository stockPriceHistoryRepository,
-            CacheService cacheService,
             MarketWebSocketPublisher webSocketPublisher,
             MarketDataService marketDataService) {
         this.stockRepository = stockRepository;
         this.stockPriceHistoryRepository = stockPriceHistoryRepository;
-        this.cacheService = cacheService;
         this.webSocketPublisher = webSocketPublisher;
         this.marketDataService = marketDataService;
     }
 
     @Scheduled(fixedRate = 5000)
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = "dashboard-summary", allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = {"market-data", "market-overview", "stock-details", "stock-search"}, allEntries = true)
     public void simulateMarketMovement() {
         log.debug("Starting stock price simulation cycle...");
         List<Stock> stocks = stockRepository.findByIsActiveTrue();
@@ -102,9 +98,6 @@ public class MarketDataScheduler {
             // 4a. Publish individual stock update WebSocket event
             webSocketPublisher.broadcastStockUpdate(stock);
         }
-
-        // 3. Evict Caches
-        cacheService.clear();
 
         // 4b. Publish WebSocket events for movers and overview
         try {

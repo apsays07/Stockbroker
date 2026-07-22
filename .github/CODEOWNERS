@@ -1,0 +1,9 @@
+# CODEOWNERS - Enforce code review on sensitive paths
+
+# Global owner
+* @sprasad2005
+
+# Specific directory owners
+/backend/ @sprasad2005
+/.github/ @sprasad2005
+/docker/ @sprasad2005

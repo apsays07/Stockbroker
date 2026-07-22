@@ -1,20 +1,65 @@
-# Root GitIgnore for StockBrokerage project
-
+# ===========================
 # Frontend
+# ===========================
 stockproj/node_modules/
 stockproj/dist/
 stockproj/dist-ssr/
 stockproj/*.local
 
-# Backend
-backend/target/
-backend/*.class
+# ===========================
+# Maven / Java
+# ===========================
+**/target/
+*.class
+*.jar
+*.war
+*.ear
 
-# OS / Editors
-.vscode/
+# Maven Wrapper Logs
+.mvn/wrapper/maven-wrapper.jar
+
+# ===========================
+# IntelliJ
+# ===========================
 .idea/
-.DS_Store
-*.suo
-*.sln
-*.sw?
+*.iml
+
+# ===========================
+# VS Code
+# ===========================
+.vscode/
+
+# ===========================
+# Eclipse
+# ===========================
+.project
+.classpath
+.settings/
+
+# ===========================
+# NetBeans
+# ===========================
+nbproject/private/
+
+# ===========================
+# Logs
+# ===========================
 *.log
+
+# ===========================
+# OS Files
+# ===========================
+.DS_Store
+Thumbs.db
+
+# ===========================
+# Windows
+# ===========================
+*.suo
+*.sw?
+
+# ===========================
+# Kubernetes Certificates
+# ===========================
+k8s/nginx/tls.crt
+k8s/nginx/tls.key

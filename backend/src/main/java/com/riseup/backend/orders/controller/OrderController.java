@@ -12,9 +12,13 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 @RestController
 @RequestMapping("/api/orders")
+@Tag(name = "Orders", description = "Endpoints for managing user stock orders (OMS)")
 public class OrderController {
 
     private final OrderService orderService;
@@ -24,6 +28,12 @@ public class OrderController {
     }
 
     @PostMapping
+    @Operation(summary = "Place Order", description = "Submits a new market or limit buy/sell order to the system")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Order placed successfully"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Insufficient funds / Invalid quantity or price"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "User is not authenticated")
+    })
     public ResponseEntity<ApiResponse<OrderResponse>> placeOrder(
             @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody PlaceOrderRequest request) {
@@ -32,6 +42,13 @@ public class OrderController {
     }
 
     @DeleteMapping("/{orderReference}")
+    @Operation(summary = "Cancel Order", description = "Cancels a pending stock order by its reference code")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Order cancelled successfully"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Order cannot be cancelled (e.g. already filled)"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "User is not authenticated"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Order reference not found")
+    })
     public ResponseEntity<ApiResponse<OrderResponse>> cancelOrder(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable("orderReference") String orderReference) {
@@ -40,6 +57,11 @@ public class OrderController {
     }
 
     @GetMapping
+    @Operation(summary = "Get Orders History", description = "Retrieves a paginated list of all orders submitted by the user")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Orders history successfully retrieved"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "User is not authenticated")
+    })
     public ResponseEntity<ApiResponse<Page<OrderHistoryResponse>>> getOrders(
             @AuthenticationPrincipal UserPrincipal principal,
             @PageableDefault(size = 20) Pageable pageable) {
@@ -48,6 +70,7 @@ public class OrderController {
     }
 
     @GetMapping("/pending")
+    @Operation(summary = "Get Pending Orders", description = "Retrieves a paginated list of all active pending orders for the user")
     public ResponseEntity<ApiResponse<Page<OrderHistoryResponse>>> getPendingOrders(
             @AuthenticationPrincipal UserPrincipal principal,
             @PageableDefault(size = 20) Pageable pageable) {
@@ -56,6 +79,7 @@ public class OrderController {
     }
 
     @GetMapping("/count")
+    @Operation(summary = "Get User Order Count", description = "Retrieves the total number of orders submitted by the user")
     public ResponseEntity<ApiResponse<OrderCountResponse>> getOrderCount(
             @AuthenticationPrincipal UserPrincipal principal) {
         long count = orderService.getOrderCount(principal.getId());
@@ -63,6 +87,12 @@ public class OrderController {
     }
 
     @GetMapping("/{orderReference}")
+    @Operation(summary = "Get Order Details", description = "Retrieves single order details by its reference code")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Order details successfully retrieved"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "User is not authenticated"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Order reference not found")
+    })
     public ResponseEntity<ApiResponse<OrderResponse>> getOrderByReference(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable("orderReference") String orderReference) {

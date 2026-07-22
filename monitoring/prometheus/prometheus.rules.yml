@@ -1,0 +1,93 @@
+groups:
+  - name: riseup-alerts
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL Database is DOWN"
+          description: "Postgres exporter reported pg_up as 0."
+
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis Cache is DOWN"
+          description: "Redis exporter reported redis_up as 0."
+
+      - alert: KafkaDown
+        expr: kafka_brokers == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kafka Cluster is DOWN"
+          description: "Kafka exporter reported 0 active brokers."
+
+      - alert: HighCpuUsage
+        expr: process_cpu_usage > 0.90
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU Usage detected"
+          description: "Application process CPU usage is above 90%."
+
+      - alert: HighMemoryUsage
+        expr: jvm_memory_used_bytes{area="heap"} / jvm_memory_max_bytes{area="heap"} > 0.90
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High JVM Memory Usage"
+          description: "JVM Heap usage exceeded 90% of max heap size."
+
+      - alert: HighHttp500Rate
+        expr: rate(http_server_requests_seconds_count{status=~"5.*"}[1m]) > 0.1
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "High Rate of HTTP 5xx Errors"
+          description: "HTTP requests returning 5xx status codes is above 0.1/sec."
+
+      - alert: CircuitOpen
+        expr: resilience4j_circuitbreaker_state{state="open"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Circuit Breaker is OPEN"
+          description: "Resilience4j Circuit Breaker {{ $labels.name }} has been OPEN for over 1 minute."
+
+      - alert: RetryStorm
+        expr: sum(rate(resilience4j_retry_calls{kind=~"failed_with_retry|successful_with_retry"}[1m])) > 5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Retry Storm Detected"
+          description: "Total retry rate exceeds 5 per second, indicating cascading failures."
+
+      - alert: TimeoutSpike
+        expr: rate(resilience4j_timelimiter_calls{kind="timeout"}[1m]) > 0.05
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Timeout Spike Detected"
+          description: "Rate of TimeLimiter timeout calls on {{ $labels.name }} exceeds 3 per minute."
+
+      - alert: BulkheadSaturation
+        expr: resilience4j_bulkhead_available_concurrent_calls / resilience4j_bulkhead_max_allowed_concurrent_calls < 0.2
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Bulkhead Saturation"
+          description: "Resilience4j Bulkhead {{ $labels.name }} has less than 20% of allowed capacity available."
+

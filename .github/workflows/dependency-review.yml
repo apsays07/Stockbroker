@@ -1,0 +1,27 @@
+name: Dependency Review
+
+on:
+  pull_request:
+    paths:
+      - 'backend/pom.xml'
+      - '.github/workflows/dependency-review.yml'
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    name: GitHub Dependency Review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+
+      - name: Scan Dependencies
+        uses: actions/dependency-review-action@49028e8334444589d81d2df0f0be201a0a544b80 # v4.0.0
+        with:
+          fail-on-severity: 'high'

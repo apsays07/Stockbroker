@@ -29,6 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.riseup.backend.notifications.service.NotificationService;
 import com.riseup.backend.core.constants.enums.NotificationType;
 
+import com.riseup.backend.wallet.service.WalletService;
+import lombok.extern.slf4j.Slf4j;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -38,6 +41,7 @@ import java.util.UUID;
 
 @Service
 @Transactional
+@Slf4j
 public class TradeServiceImpl implements TradeService {
 
     private final UserRepository userRepository;
@@ -48,6 +52,7 @@ public class TradeServiceImpl implements TradeService {
     private final TradeRepository tradeRepository;
     private final PortfolioService portfolioService;
     private final NotificationService notificationService;
+    private final WalletService walletService;
     private final Random random = new Random();
 
     public TradeServiceImpl(
@@ -58,7 +63,8 @@ public class TradeServiceImpl implements TradeService {
             HoldingRepository holdingRepository,
             TradeRepository tradeRepository,
             PortfolioService portfolioService,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            WalletService walletService) {
         this.userRepository = userRepository;
         this.stockRepository = stockRepository;
         this.walletRepository = walletRepository;
@@ -67,6 +73,7 @@ public class TradeServiceImpl implements TradeService {
         this.tradeRepository = tradeRepository;
         this.portfolioService = portfolioService;
         this.notificationService = notificationService;
+        this.walletService = walletService;
     }
 
     @Override
@@ -310,5 +317,88 @@ public class TradeServiceImpl implements TradeService {
         String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         int randomNum = 10000 + random.nextInt(90000); // Ensures 5-digit number
         return String.format("%s-%s-%d", prefix, dateStr, randomNum);
+    }
+
+    @Override
+    @org.springframework.cache.annotation.CacheEvict(value = "dashboard-summary", key = "#userId")
+    public TradeResponse executeTradeForOrder(UUID userId, Long orderId, String orderReference, String symbol, int quantity, TradeType tradeType) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        Stock stock = stockRepository.findBySymbol(symbol)
+                .orElseThrow(() -> new ResourceNotFoundException("Stock not found"));
+
+        BigDecimal currentPrice = stock.getCurrentPrice();
+        BigDecimal totalAmount = currentPrice.multiply(BigDecimal.valueOf(quantity));
+
+        if (tradeType == TradeType.BUY) {
+            walletService.commitReservedFunds(userId, totalAmount, orderReference);
+            portfolioService.addHolding(userId, symbol, quantity, currentPrice);
+        } else {
+            portfolioService.removeHolding(userId, symbol, quantity);
+            walletService.deposit(userId, new com.riseup.backend.wallet.dto.request.DepositRequest(totalAmount));
+        }
+
+        String tradeRef = generateTradeReference();
+        Trade trade = Trade.builder()
+                .tradeReference(tradeRef)
+                .user(user)
+                .stock(stock)
+                .tradeType(tradeType)
+                .quantity(quantity)
+                .price(currentPrice)
+                .totalAmount(totalAmount)
+                .status(TradeStatus.COMPLETED)
+                .orderId(orderId)
+                .orderReference(orderReference)
+                .build();
+        Trade savedTrade = tradeRepository.save(trade);
+
+        notificationService.createNotification(
+                userId,
+                "Trade Executed",
+                (tradeType == TradeType.BUY ? "Bought " : "Sold ") + quantity + " shares of " + symbol,
+                NotificationType.TRADE_EXECUTED
+        );
+
+        return new TradeResponse(
+                savedTrade.getId(),
+                savedTrade.getTradeReference(),
+                symbol,
+                tradeType,
+                quantity,
+                currentPrice,
+                totalAmount,
+                TradeStatus.COMPLETED,
+                savedTrade.getCreatedAt()
+        );
+    }
+
+    @Override
+    @org.springframework.cache.annotation.CacheEvict(value = "dashboard-summary", key = "#userId")
+    public void cancelTradeForOrder(UUID userId, Long orderId) {
+        Trade trade = tradeRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Trade not found for order ID: " + orderId));
+
+        if (trade.getStatus() == TradeStatus.FAILED) {
+            log.info("Trade for order ID: {} is already cancelled/failed", orderId);
+            return;
+        }
+
+        trade.setStatus(TradeStatus.FAILED);
+        tradeRepository.save(trade);
+
+        if (trade.getTradeType() == TradeType.BUY) {
+            walletService.deposit(userId, new com.riseup.backend.wallet.dto.request.DepositRequest(trade.getTotalAmount()));
+        } else {
+            portfolioService.addHolding(userId, trade.getStock().getSymbol(), trade.getQuantity(), trade.getPrice());
+        }
+
+        notificationService.createNotification(
+                userId,
+                "Trade Cancelled",
+                "Cancelled trade of " + trade.getQuantity() + " shares of " + trade.getStock().getSymbol(),
+                NotificationType.SYSTEM
+        );
     }
 }

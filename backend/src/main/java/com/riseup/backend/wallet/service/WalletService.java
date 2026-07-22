@@ -21,4 +21,5 @@ public interface WalletService {
 
     void reserveFunds(UUID userId, java.math.BigDecimal amount, String orderReference);
     void releaseFunds(UUID userId, java.math.BigDecimal amount, String orderReference);
+    void commitReservedFunds(UUID userId, java.math.BigDecimal amount, String orderReference);
 }

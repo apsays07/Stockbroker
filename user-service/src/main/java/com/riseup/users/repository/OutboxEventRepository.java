@@ -1,0 +1,16 @@
+package com.riseup.users.repository;
+
+import com.riseup.users.domain.OutboxEvent;
+import com.riseup.users.domain.OutboxStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> {
+    List<OutboxEvent> findByStatusOrderByCreatedAtAsc(OutboxStatus status);
+    List<OutboxEvent> findByStatusAndNextRetryAtBefore(OutboxStatus status, Instant time);
+}

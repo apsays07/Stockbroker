@@ -1,0 +1,24 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'web-hook-and-email'
+
+receivers:
+  - name: 'web-hook-and-email'
+    email_configs:
+      - to: 'admin@riseup.com'
+        from: 'alerts@riseup.com'
+        smarthost: 'host.docker.internal:587'
+        require_tls: false
+    webhook_configs:
+      - url: 'http://nginx/api/admin/system/alerts/webhook'
+
+# Slack, Teams, PagerDuty settings can be added here
+# slack_configs:
+#   - channel: '#alerts'
+#     api_url: 'https://hooks.slack.com/services/...'

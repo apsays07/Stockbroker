@@ -17,4 +17,5 @@ public interface MarketDataService {
     MarketSnapshotResponse getMarketSnapshot();
     MarketOverviewResponse getMarketOverview();
     Page<StockHistoryResponse> getStockHistory(String symbol, Pageable pageable);
+    List<com.riseup.backend.marketdata.domain.Stock> getRawStocks();
 }

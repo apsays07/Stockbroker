@@ -15,11 +15,17 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import com.riseup.backend.audit.annotation.Audit;
+import com.riseup.backend.audit.domain.AuditActionType;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.UUID;
+import com.riseup.backend.kafka.service.KafkaEventPublisher;
+import com.riseup.backend.kafka.event.WatchlistUpdatedEvent;
 
 @Service
 @Transactional
@@ -28,17 +34,22 @@ public class WatchlistServiceImpl implements WatchlistService {
     private final WatchlistRepository watchlistRepository;
     private final StockRepository stockRepository;
     private final UserRepository userRepository;
+    private final KafkaEventPublisher kafkaEventPublisher;
 
     public WatchlistServiceImpl(
             WatchlistRepository watchlistRepository,
             StockRepository stockRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            KafkaEventPublisher kafkaEventPublisher) {
         this.watchlistRepository = watchlistRepository;
         this.stockRepository = stockRepository;
         this.userRepository = userRepository;
+        this.kafkaEventPublisher = kafkaEventPublisher;
     }
 
     @Override
+    @Audit(action = AuditActionType.WATCHLIST_ADD, entity = "WATCHLIST", description = "Add stock to watchlist")
+    @CacheEvict(value = {"watchlist", "watchlist-summary"}, key = "#userId", allEntries = true)
     public WatchlistResponse addStock(UUID userId, AddWatchlistRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -57,6 +68,13 @@ public class WatchlistServiceImpl implements WatchlistService {
 
         Watchlist saved = watchlistRepository.save(watchlist);
 
+        kafkaEventPublisher.publish(WatchlistUpdatedEvent.builder()
+                .userId(userId)
+                .eventType("watchlist.updated")
+                .symbol(stock.getSymbol())
+                .action("ADD")
+                .build());
+
         return new WatchlistResponse(
                 stock.getSymbol(),
                 stock.getCompanyName(),
@@ -71,6 +89,7 @@ public class WatchlistServiceImpl implements WatchlistService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "watchlist", key = "#userId + ':' + #pageable.pageNumber + ':' + #pageable.pageSize")
     public Page<WatchlistResponse> getWatchlist(UUID userId, Pageable pageable) {
         if (!userRepository.existsById(userId)) {
             throw new ResourceNotFoundException("User not found");
@@ -92,6 +111,8 @@ public class WatchlistServiceImpl implements WatchlistService {
     }
 
     @Override
+    @Audit(action = AuditActionType.WATCHLIST_REMOVE, entity = "WATCHLIST", description = "Remove stock from watchlist")
+    @CacheEvict(value = {"watchlist", "watchlist-summary"}, key = "#userId", allEntries = true)
     public void removeStock(UUID userId, String symbol) {
         Stock stock = stockRepository.findBySymbol(symbol.toUpperCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Stock not found"));
@@ -101,6 +122,13 @@ public class WatchlistServiceImpl implements WatchlistService {
         }
 
         watchlistRepository.deleteByUserIdAndStockId(userId, stock.getId());
+
+        kafkaEventPublisher.publish(WatchlistUpdatedEvent.builder()
+                .userId(userId)
+                .eventType("watchlist.updated")
+                .symbol(stock.getSymbol())
+                .action("REMOVE")
+                .build());
     }
 
     @Override
@@ -122,6 +150,7 @@ public class WatchlistServiceImpl implements WatchlistService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "watchlist-summary", key = "#userId")
     public WatchlistSummaryResponse getWatchlistSummary(UUID userId) {
         if (!userRepository.existsById(userId)) {
             throw new ResourceNotFoundException("User not found");

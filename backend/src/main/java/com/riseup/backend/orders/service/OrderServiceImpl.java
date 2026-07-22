@@ -2,6 +2,8 @@ package com.riseup.backend.orders.service;
 
 import com.riseup.backend.auth.domain.User;
 import com.riseup.backend.auth.repository.UserRepository;
+import com.riseup.backend.audit.annotation.Audit;
+import com.riseup.backend.audit.domain.AuditActionType;
 import com.riseup.backend.core.constants.enums.*;
 import com.riseup.backend.core.exception.ResourceConflictException;
 import com.riseup.backend.core.exception.ResourceNotFoundException;
@@ -21,11 +23,15 @@ import com.riseup.backend.trades.dto.request.BuyStockRequest;
 import com.riseup.backend.trades.dto.request.SellStockRequest;
 import com.riseup.backend.trades.dto.response.TradeResponse;
 import com.riseup.backend.notifications.service.NotificationService;
+import com.riseup.backend.email.service.EmailPublisher;
 import org.springframework.cache.CacheManager;
+import com.riseup.backend.kafka.service.KafkaEventPublisher;
+import com.riseup.backend.kafka.event.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import io.micrometer.observation.annotation.Observed;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -46,6 +52,10 @@ public class OrderServiceImpl implements OrderService {
     private final TradeService tradeService;
     private final NotificationService notificationService;
     private final CacheManager cacheManager;
+    private final EmailPublisher emailPublisher;
+    private final KafkaEventPublisher kafkaEventPublisher;
+    private final com.riseup.backend.saga.service.OrderSagaManager sagaManager;
+    private final com.riseup.backend.saga.repository.SagaInstanceRepository sagaInstanceRepository;
     private final Random random = new Random();
 
     public OrderServiceImpl(
@@ -57,7 +67,11 @@ public class OrderServiceImpl implements OrderService {
             WalletService walletService,
             TradeService tradeService,
             NotificationService notificationService,
-            CacheManager cacheManager) {
+            CacheManager cacheManager,
+            EmailPublisher emailPublisher,
+            KafkaEventPublisher kafkaEventPublisher,
+            com.riseup.backend.saga.service.OrderSagaManager sagaManager,
+            com.riseup.backend.saga.repository.SagaInstanceRepository sagaInstanceRepository) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.stockRepository = stockRepository;
@@ -67,9 +81,15 @@ public class OrderServiceImpl implements OrderService {
         this.tradeService = tradeService;
         this.notificationService = notificationService;
         this.cacheManager = cacheManager;
+        this.emailPublisher = emailPublisher;
+        this.kafkaEventPublisher = kafkaEventPublisher;
+        this.sagaManager = sagaManager;
+        this.sagaInstanceRepository = sagaInstanceRepository;
     }
 
     @Override
+    @Audit(action = AuditActionType.ORDER_PLACED, entity = "ORDER", description = "Stock order placed")
+    @Observed(name = "order.place")
     public OrderResponse placeOrder(UUID userId, PlaceOrderRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -118,7 +138,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         if (request.transactionType() == TransactionType.BUY) {
-            walletService.reserveFunds(userId, order.getTotalAmount(), ref);
+            // For BUY orders, fund reservation is performed asynchronously by the WalletConsumer in the Saga
         } else {
             Holding holding = holdingRepository.findByUser_IdAndStock_Id(userId, stock.getId())
                     .orElseThrow(() -> new ResourceConflictException("Holding not found"));
@@ -129,6 +149,26 @@ public class OrderServiceImpl implements OrderService {
         }
 
         Order saved = orderRepository.save(order);
+
+        if (request.transactionType() == TransactionType.BUY) {
+            String sagaId = UUID.randomUUID().toString();
+            sagaManager.createSaga(sagaId, saved.getId(), userId, com.riseup.backend.saga.domain.SagaType.ORDER);
+
+            sagaManager.publishNextEvent(com.riseup.backend.kafka.event.OrderCreatedEvent.builder()
+                    .sagaId(sagaId)
+                    .correlationId(sagaId)
+                    .userId(userId)
+                    .orderId(saved.getId())
+                    .orderReference(saved.getOrderReference())
+                    .symbol(saved.getStock().getSymbol())
+                    .quantity(saved.getQuantity())
+                    .price(saved.getLimitPrice() != null ? saved.getLimitPrice() : saved.getStock().getCurrentPrice())
+                    .orderType(saved.getOrderType().name())
+                    .direction(saved.getTransactionType().name())
+                    .totalAmount(saved.getTotalAmount())
+                    .eventType("order.created")
+                    .build());
+        }
         
         String action = request.transactionType() == TransactionType.BUY ? "buy" : "sell";
         notificationService.createNotification(
@@ -141,8 +181,21 @@ public class OrderServiceImpl implements OrderService {
         // Programmatically evict dashboard count caches
         evictDashboardCache(userId);
 
-        // Immediate execution for MARKET orders
-        if (request.orderType() == OrderType.MARKET) {
+        kafkaEventPublisher.publish(OrderPlacedEvent.builder()
+                .userId(userId)
+                .eventType("order.placed")
+                .orderId(saved.getId())
+                .orderReference(saved.getOrderReference())
+                .symbol(saved.getStock().getSymbol())
+                .orderType(saved.getOrderType().name())
+                .direction(saved.getTransactionType().name())
+                .quantity(saved.getQuantity())
+                .price(saved.getLimitPrice() != null ? saved.getLimitPrice() : saved.getStock().getCurrentPrice())
+                .status(saved.getStatus().name())
+                .build());
+
+        // Immediate execution for MARKET SELL orders (MARKET BUY orders are asynchronous)
+        if (saved.getOrderType() == OrderType.MARKET && saved.getTransactionType() == TransactionType.SELL) {
             executePendingOrder(saved.getId());
         }
 
@@ -150,6 +203,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Audit(action = AuditActionType.ORDER_CANCELLED, entity = "ORDER", description = "Stock order cancelled")
     public OrderResponse cancelOrder(UUID userId, String orderReference) {
         Order order = orderRepository.findByOrderReferenceAndUser_Id(orderReference, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found or access denied"));
@@ -165,6 +219,8 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(OrderStatus.CANCELLED);
         Order saved = orderRepository.save(order);
 
+        emailPublisher.publishOrderCancelledEmail(order.getUser(), saved);
+
         String action = order.getTransactionType() == TransactionType.BUY ? "buy" : "sell";
         notificationService.createNotification(
                 userId, 
@@ -174,6 +230,15 @@ public class OrderServiceImpl implements OrderService {
         );
 
         evictDashboardCache(userId);
+
+        kafkaEventPublisher.publish(OrderCancelledEvent.builder()
+                .userId(userId)
+                .eventType("order.cancelled")
+                .orderId(saved.getId())
+                .orderReference(saved.getOrderReference())
+                .symbol(saved.getStock().getSymbol())
+                .build());
+
         return mapToResponse(saved);
     }
 
@@ -238,6 +303,23 @@ public class OrderServiceImpl implements OrderService {
         }
 
         if (order.getTransactionType() == TransactionType.BUY) {
+            java.util.Optional<com.riseup.backend.saga.domain.SagaInstance> sagaOpt = sagaInstanceRepository.findByOrderId(orderId);
+            if (sagaOpt.isPresent()) {
+                com.riseup.backend.saga.domain.SagaInstance saga = sagaOpt.get();
+                sagaManager.publishNextEvent(com.riseup.backend.kafka.event.WalletReservedEvent.builder()
+                        .sagaId(saga.getSagaId())
+                        .correlationId(saga.getSagaId())
+                        .userId(order.getUser().getId())
+                        .orderId(order.getId())
+                        .orderReference(order.getOrderReference())
+                        .amount(order.getTotalAmount())
+                        .matched(true)
+                        .eventType("wallet.reserved")
+                        .build());
+                return;
+            }
+
+            // Fallback for legacy / non-saga orders
             // Price revalidation performed BEFORE releasing funds to completely avoid double-release
             BigDecimal actualTotal = order.getStock().getCurrentPrice().multiply(BigDecimal.valueOf(order.getQuantity()));
             Wallet wallet = walletRepository.findByUserId(order.getUser().getId())
@@ -272,7 +354,9 @@ public class OrderServiceImpl implements OrderService {
 
         orderRepository.save(order);
 
-        String action = order.getTransactionType() == TransactionType.BUY ? "Bought" : "Sold";
+        emailPublisher.publishOrderConfirmationEmail(order.getUser(), order);
+
+        String action = order.getTransactionType() == TransactionType.BUY ? "buy" : "sell";
         notificationService.createNotification(
                 order.getUser().getId(), 
                 "Order Executed", 
@@ -281,6 +365,19 @@ public class OrderServiceImpl implements OrderService {
         );
 
         evictDashboardCache(order.getUser().getId());
+
+        kafkaEventPublisher.publish(OrderExecutedEvent.builder()
+                .userId(order.getUser().getId())
+                .eventType("order.executed")
+                .orderId(order.getId())
+                .orderReference(order.getOrderReference())
+                .symbol(order.getStock().getSymbol())
+                .direction(order.getTransactionType().name())
+                .quantity(order.getQuantity())
+                .executionPrice(order.getExecutionPrice())
+                .totalValue(order.getTotalAmount())
+                .status(order.getStatus().name())
+                .build());
     }
 
     @Override

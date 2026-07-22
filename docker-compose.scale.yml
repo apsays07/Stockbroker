@@ -1,0 +1,110 @@
+# YAML Anchors to share backend config block
+x-backend-common: &backend-common
+  image: riseup-backend:latest
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment:
+    - SPRING_PROFILES_ACTIVE=dev
+    - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/riseup
+    - SPRING_DATASOURCE_USERNAME=postgres
+    - SPRING_DATASOURCE_PASSWORD=Rishab@2005
+    - SPRING_DATA_REDIS_HOST=redis
+    - SPRING_DATA_REDIS_PORT=6379
+    - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+    - PORT=5027
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    kafka:
+      condition: service_started
+    discovery-server:
+      condition: service_healthy
+    otel-collector:
+      condition: service_started
+  healthcheck:
+    test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:5027/actuator/health | grep '"status":"UP"' || exit 1
+    interval: 10s
+    timeout: 5s
+    retries: 15
+    start_period: 90s
+  networks:
+    - frontend-network
+    - backend-network
+    - monitoring-network
+  labels:
+    - "app=riseup"
+    - "component=backend"
+    - "version=1.0"
+  restart: unless-stopped
+
+services:
+  backend1:
+    <<: *backend-common
+    container_name: riseup-backend-1
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/riseup
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=Rishab@2005
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - INSTANCE_NAME=backend1
+      - PORT=5027
+
+  backend2:
+    <<: *backend-common
+    container_name: riseup-backend-2
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/riseup
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=Rishab@2005
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - INSTANCE_NAME=backend2
+      - PORT=5027
+
+  backend3:
+    <<: *backend-common
+    container_name: riseup-backend-3
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/riseup
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=Rishab@2005
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - INSTANCE_NAME=backend3
+      - PORT=5027
+
+  gateway:
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=scale
+    depends_on:
+      backend1:
+        condition: service_healthy
+      backend2:
+        condition: service_healthy
+      backend3:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+
+  nginx:
+    depends_on:
+      gateway:
+        condition: service_healthy
+    volumes:
+      - ./nginx/upstreams/scale.conf:/etc/nginx/upstreams/gateway.conf:ro

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { font-family: sans-serif; background-color: #fef2f2; color: #7f1d1d; padding: 20px; }
+        .card { background-color: #fff; max-width: 600px; margin: 0 auto; padding: 30px; border-radius: 8px; border: 1px solid #fee2e2; }
+        .footer { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>RiseUp Account Suspended</h2>
+        <p>Dear <span th:text="${name}">User</span>,</p>
+        <p>Please be informed that your RiseUp Brokerage account has been temporarily suspended by an administrator due to the following reason:</p>
+        <p style="font-weight: bold; color: #b91c1c;" th:text="${reason}">Reason details...</p>
+        <p>During suspension, you will not be allowed to place trades or deposit/withdraw funds. If you believe this is in error, please contact compliance@riseup.com immediately.</p>
+        <div class="footer">
+            <p>RiseUp Brokerage Platform &copy; 2026</p>
+        </div>
+    </div>
+</body>
+</html>

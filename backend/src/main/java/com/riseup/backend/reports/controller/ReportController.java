@@ -14,8 +14,13 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 import java.io.InputStream;
 import java.util.UUID;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+
 @RestController
 @RequestMapping("/api/v1/reports")
+@Tag(name = "Portfolio", description = "Endpoints for managing user stock holdings, portfolio valuation, and performance stats")
 public class ReportController {
 
     private final ReportService reportService;
@@ -25,6 +30,12 @@ public class ReportController {
     }
 
     @GetMapping("/pnl")
+    @Operation(summary = "Get P&L Report PDF", description = "Generates and streams a PDF containing the user's Profit and Loss report")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "PDF report generated and streamed successfully"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid user identifier"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "User is not authenticated")
+    })
     public ResponseEntity<StreamingResponseBody> getPnLReport(@RequestParam UUID userId) {
         StreamingResponseBody responseBody = outputStream -> {
             InputStream reportStream = reportService.generatePnLReport(userId);

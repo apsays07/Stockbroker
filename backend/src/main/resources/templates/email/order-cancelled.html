@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { font-family: sans-serif; background-color: #f4f6f9; color: #333; padding: 20px; }
+        .card { background-color: #fff; max-width: 600px; margin: 0 auto; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .table th, .table td { padding: 10px; border-bottom: 1px solid #eef2f5; text-align: left; }
+        .footer { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Order Cancelled</h2>
+        <p>Dear <span th:text="${name}">User</span>,</p>
+        <p>Your pending order has been cancelled. Details are below:</p>
+        <table class="table">
+            <tr><th>Order Reference</th><td th:text="${orderReference}">REF</td></tr>
+            <tr><th>Symbol</th><td th:text="${symbol}">AAPL</td></tr>
+            <tr><th>Transaction</th><td th:text="${transactionType}">BUY</td></tr>
+            <tr><th>Quantity</th><td th:text="${quantity}">10</td></tr>
+        </table>
+        <p>Any blocked funds reserved for this order have been released back to your available wallet balance.</p>
+        <div class="footer">
+            <p>RiseUp Brokerage Platform &copy; 2026</p>
+        </div>
+    </div>
+</body>
+</html>

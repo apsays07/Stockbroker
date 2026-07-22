@@ -1,0 +1,318 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: riseup-gateway
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  
+  # Reactive Redis Configuration
+  data:
+    redis:
+      host: redis
+      port: 6379
+
+  # Spring Cloud Gateway Configuration
+  cloud:
+    gateway:
+      default-filters:
+        - name: CircuitBreaker
+          args:
+            name: gatewayCircuitBreaker
+            fallbackUri: forward:/fallback
+      discovery:
+        locator:
+          enabled: false
+      httpclient:
+        connect-timeout: 5000
+        response-timeout: 10s
+      routes:
+        - id: auth-login
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/login
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+                key-resolver: "#{@ipKeyResolver}"
+        - id: auth-register
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/register
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 5
+                redis-rate-limiter.burstCapacity: 10
+                key-resolver: "#{@ipKeyResolver}"
+        - id: auth-otp
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/verify-email
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 5
+                redis-rate-limiter.burstCapacity: 10
+                key-resolver: "#{@ipKeyResolver}"
+        - id: stock-search
+          uri: lb://backend
+          predicates:
+            - Path=/api/stocks/search
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                key-resolver: "#{@ipKeyResolver}"
+        - id: auth_route
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+        - id: market_route
+          uri: lb://backend
+          predicates:
+            - Path=/api/marketdata/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: CircuitBreaker
+              args:
+                name: marketData
+                fallbackUri: forward:/fallback/backend
+            - name: Retry
+              args:
+                retries: 2
+                statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                methods: GET
+                backoff:
+                  firstBackoff: 200ms
+                  maxBackoff: 1s
+                  factor: 2
+                  basedOnPreviousValue: false
+        - id: orders_route
+          uri: lb://order-service
+          predicates:
+            - Path=/api/v1/orders/**, /api/orders/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: CircuitBreaker
+              args:
+                name: orders
+                fallbackUri: forward:/fallback
+            - name: Retry
+              args:
+                retries: 2
+                statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                methods: GET
+                backoff:
+                  firstBackoff: 200ms
+                  maxBackoff: 1s
+                  factor: 2
+                  basedOnPreviousValue: false
+        - id: portfolio_route
+          uri: lb://backend
+          predicates:
+            - Path=/api/portfolio/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: CircuitBreaker
+              args:
+                name: portfolio
+                fallbackUri: forward:/fallback/backend
+            - name: Retry
+              args:
+                retries: 2
+                statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                methods: GET
+                backoff:
+                  firstBackoff: 200ms
+                  maxBackoff: 1s
+                  factor: 2
+                  basedOnPreviousValue: false
+        - id: wallet_route
+          uri: lb://wallet-service
+          predicates:
+            - Path=/api/v1/wallets/**, /api/wallet/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: CircuitBreaker
+              args:
+                name: wallet
+                fallbackUri: forward:/fallback
+            - name: Retry
+              args:
+                retries: 2
+                statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                methods: GET
+                backoff:
+                  firstBackoff: 200ms
+                  maxBackoff: 1s
+                  factor: 2
+                  basedOnPreviousValue: false
+        - id: user_service_profile_route
+          uri: lb://user-service
+          predicates:
+            - Path=/api/v1/users/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+        - id: user_service_preference_route
+          uri: lb://user-service
+          predicates:
+            - Path=/api/v1/preferences/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+        - id: market_service_stocks_route
+          uri: lb://market-service
+          predicates:
+            - Path=/api/v1/stocks/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+        - id: market_service_watchlist_route
+          uri: lb://market-service
+          predicates:
+            - Path=/api/v1/watchlist/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+        - id: market_service_market_route
+          uri: lb://market-service
+          predicates:
+            - Path=/api/v1/market/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+        - id: default_api_route
+          uri: lb://backend
+          predicates:
+            - Path=/api/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: CircuitBreaker
+              args:
+                name: default
+                fallbackUri: forward:/fallback/backend
+        - id: websocket_route
+          uri: lb://backend
+          predicates:
+            - Path=/ws/**, /ws-connect/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-server:8761/eureka/
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+
+
+# JWT Config
+jwt:
+  secret: 9a65632d3f4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f
+  access-token-expiration: 900000
+
+# Custom rate limit properties
+gateway:
+  rate-limit:
+    anonymous: 100
+    authenticated: 1000
+
+# Actuator Configuration
+management:
+  tracing:
+    enabled: true
+    sampling:
+      probability: ${TRACE_SAMPLING_PROBABILITY:1.0}
+    propagation:
+      type: w3c
+  otlp:
+    tracing:
+      endpoint: http://otel-collector:4317
+      transport: grpc
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# Logging configuration
+logging:
+  json:
+    enabled: ${LOGGING_JSON_ENABLED:false}
+  sampling:
+    success-rate: ${LOGGING_SAMPLING_SUCCESS_RATE:0.1}
+    slow-threshold: ${LOGGING_SAMPLING_SLOW_THRESHOLD:500}
+  level:
+    root: INFO
+    org.springframework.cloud.gateway: INFO
+    org.springframework.security: INFO
+    com.riseup.gateway: DEBUG
+
+# Resilience4j configurations
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 20
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+        permittedNumberOfCallsInHalfOpenState: 5
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+    instances:
+      marketData:
+        baseConfig: default
+      orders:
+        baseConfig: default
+      portfolio:
+        baseConfig: default
+      wallet:
+        baseConfig: default
+      default:
+        baseConfig: default
+  
+  bulkhead:
+    configs:
+      default:
+        maxConcurrentCalls: 100
+        maxWaitDuration: 500ms
+    instances:
+      marketData:
+        maxConcurrentCalls: 50
+      orders:
+        maxConcurrentCalls: 30
+      portfolio:
+        maxConcurrentCalls: 40
+      wallet:
+        maxConcurrentCalls: 40
+      default:
+        baseConfig: default

@@ -12,6 +12,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import io.github.resilience4j.bulkhead.annotation.Bulkhead;
+import io.github.resilience4j.retry.annotation.Retry;
 
 import java.util.UUID;
 
@@ -33,6 +37,9 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    @CacheEvict(value = "notifications", key = "#userId", allEntries = true)
+    @Bulkhead(name = "notificationBulkhead")
+    @Retry(name = "notificationRetry")
     public NotificationResponse createNotification(UUID userId, String title, String message, NotificationType notificationType) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -56,6 +63,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "notifications", key = "#userId + ':' + #pageable.pageNumber + ':' + #pageable.pageSize")
     public Page<NotificationResponse> getNotifications(UUID userId, Pageable pageable) {
         return notificationRepository.findByUser_IdOrderByCreatedAtDesc(userId, pageable)
                 .map(this::mapToResponse);
@@ -63,11 +71,13 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "notifications", key = "'unread-count:' + #userId")
     public long getUnreadCount(UUID userId) {
         return notificationRepository.countByUser_IdAndIsReadFalse(userId);
     }
 
     @Override
+    @CacheEvict(value = "notifications", key = "#userId", allEntries = true)
     public void markAsRead(UUID userId, Long notificationId) {
         Notification notification = notificationRepository.findByIdAndUser_Id(notificationId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Notification not found or access denied"));

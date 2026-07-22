@@ -29,6 +29,9 @@ public class SpaRedirectFilter extends OncePerRequestFilter {
         if ("GET".equals(request.getMethod()) 
                 && !path.startsWith("/api") 
                 && !path.startsWith("/ws") 
+                && !path.startsWith("/actuator") 
+                && !path.startsWith("/swagger-ui")
+                && !path.startsWith("/v3/api-docs")
                 && !path.equals("/")
                 && !fileExtensionPattern.matcher(path).matches()) {
             
