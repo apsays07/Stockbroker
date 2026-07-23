@@ -37,5 +37,6 @@
         <module>trade-service</module>
         <module>notification-service</module>
         <module>report-service</module>
+        <module>monitoring-service</module>
     </modules>
 </project>

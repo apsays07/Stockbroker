@@ -567,6 +567,56 @@ services:
       - monitoring-network
     restart: unless-stopped
 
+  monitoring-db:
+    image: postgres:15-alpine
+    container_name: riseup-monitoring-db
+    ports:
+      - "5442:5432"
+    environment:
+      POSTGRES_DB: monitoring_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - monitoring_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d monitoring_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-network
+    restart: unless-stopped
+
+  monitoring-service:
+    build:
+      context: .
+      dockerfile: monitoring-service/Dockerfile
+    container_name: riseup-monitoring-service
+    ports:
+      - "5038:5038"
+    depends_on:
+      monitoring-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-server:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5038/actuator/health | grep '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 90s
+    networks:
+      - frontend-network
+      - backend-network
+      - monitoring-network
+    restart: unless-stopped
+
 volumes:
   redis_data:
   kafka_data:
@@ -579,6 +629,7 @@ volumes:
   trade_db_data:
   notification_db_data:
   report_db_data:
+  monitoring_db_data:
 
 networks:
   frontend-network:

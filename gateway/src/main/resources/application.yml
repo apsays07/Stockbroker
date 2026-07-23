@@ -229,6 +229,27 @@ spring:
                   maxBackoff: 1s
                   factor: 2
                   basedOnPreviousValue: false
+        - id: monitoring_route
+          uri: lb://monitoring-service
+          predicates:
+            - Path=/api/v1/monitoring/**, /api/monitoring/**, /ws/monitoring/**, /api/v1/admin/monitoring/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: CircuitBreaker
+              args:
+                name: monitoring
+                fallbackUri: forward:/fallback
+            - name: Retry
+              args:
+                retries: 2
+                statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                methods: GET
+                backoff:
+                  firstBackoff: 200ms
+                  maxBackoff: 1s
+                  factor: 2
+                  basedOnPreviousValue: false
         - id: user_service_profile_route
           uri: lb://user-service
           predicates:
