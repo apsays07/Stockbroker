@@ -34,5 +34,8 @@
         <module>market-service</module>
         <module>order-service</module>
         <module>wallet-service</module>
+        <module>trade-service</module>
+        <module>notification-service</module>
+        <module>report-service</module>
     </modules>
 </project>

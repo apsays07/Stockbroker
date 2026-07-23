@@ -419,6 +419,152 @@ services:
       - monitoring-network
     restart: unless-stopped
 
+  trade-db:
+    image: postgres:15-alpine
+    container_name: riseup-trade-db
+    ports:
+      - "5438:5432"
+    environment:
+      POSTGRES_DB: trade_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Rishab@2005
+    volumes:
+      - trade_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d trade_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-network
+    restart: unless-stopped
+
+  trade-service:
+    build:
+      context: .
+      dockerfile: trade-service/Dockerfile
+    container_name: riseup-trade-service
+    depends_on:
+      trade-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-server:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5034/actuator/health | grep '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 90s
+    networks:
+      - frontend-network
+      - backend-network
+      - monitoring-network
+    restart: unless-stopped
+
+  notification-db:
+    image: postgres:15-alpine
+    container_name: riseup-notification-db
+    ports:
+      - "5439:5432"
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Rishab@2005
+    volumes:
+      - notification_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d notification_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-network
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: riseup-notification-service
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-server:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5035/actuator/health | grep '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 90s
+    networks:
+      - frontend-network
+      - backend-network
+      - monitoring-network
+    restart: unless-stopped
+
+  report-db:
+    image: postgres:15-alpine
+    container_name: riseup-report-db
+    ports:
+      - "5440:5432"
+    environment:
+      POSTGRES_DB: report_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - report_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d report_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-network
+    restart: unless-stopped
+
+  report-service:
+    build:
+      context: .
+      dockerfile: report-service/Dockerfile
+    container_name: riseup-report-service
+    ports:
+      - "5036:5036"
+    depends_on:
+      report-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-server:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5036/actuator/health | grep '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 90s
+    networks:
+      - frontend-network
+      - backend-network
+      - monitoring-network
+    restart: unless-stopped
+
 volumes:
   redis_data:
   kafka_data:
@@ -428,6 +574,9 @@ volumes:
   market_db_data:
   order_db_data:
   wallet_db_data:
+  trade_db_data:
+  notification_db_data:
+  report_db_data:
 
 networks:
   frontend-network:
@@ -436,3 +585,4 @@ networks:
     name: riseup-backend-network
   monitoring-network:
     name: riseup-monitoring-network
+

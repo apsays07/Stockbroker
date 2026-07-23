@@ -168,6 +168,67 @@ spring:
                   maxBackoff: 1s
                   factor: 2
                   basedOnPreviousValue: false
+        - id: trade_route
+          uri: lb://trade-service
+          predicates:
+            - Path=/api/v1/trades/**, /api/trades/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: CircuitBreaker
+              args:
+                name: trade
+                fallbackUri: forward:/fallback
+            - name: Retry
+              args:
+                retries: 2
+                statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                methods: GET
+                backoff:
+                  firstBackoff: 200ms
+                  maxBackoff: 1s
+                  factor: 2
+                  basedOnPreviousValue: false
+        - id: notification_route
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/v1/notifications/**, /api/v1/admin/notifications/**, /ws/notifications/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: CircuitBreaker
+              args:
+                name: notification
+                fallbackUri: forward:/fallback
+            - name: Retry
+              args:
+                retries: 2
+                statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                methods: GET
+                backoff:
+                  firstBackoff: 200ms
+                  maxBackoff: 1s
+        - id: report_route
+          uri: lb://report-service
+          predicates:
+            - Path=/api/v1/reports/**, /api/v1/admin/reports/**
+          filters:
+            - name: RateLimitFilter
+            - name: ApiVersionFilter
+            - name: CircuitBreaker
+              args:
+                name: report
+                fallbackUri: forward:/fallback
+            - name: Retry
+              args:
+                retries: 2
+                statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+                methods: GET
+                backoff:
+                  firstBackoff: 200ms
+                  maxBackoff: 1s
+                  factor: 2
+                  basedOnPreviousValue: false
         - id: user_service_profile_route
           uri: lb://user-service
           predicates:
