@@ -471,7 +471,7 @@ services:
     image: postgres:15-alpine
     container_name: riseup-notification-db
     ports:
-      - "5439:5432"
+      - "5441:5432"
     environment:
       POSTGRES_DB: notification_db
       POSTGRES_USER: postgres
@@ -492,6 +492,8 @@ services:
       context: .
       dockerfile: notification-service/Dockerfile
     container_name: riseup-notification-service
+    ports:
+      - "5037:5037"
     depends_on:
       notification-db:
         condition: service_healthy
@@ -504,7 +506,7 @@ services:
       otel-collector:
         condition: service_started
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:5035/actuator/health | grep '\"status\":\"UP\"' || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5037/actuator/health | grep '\"status\":\"UP\"' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 15

@@ -1,0 +1,14 @@
+package com.riseup.backend.kafka.event;
+
+import lombok.*;
+import lombok.experimental.SuperBuilder;
+
+@Data
+@EqualsAndHashCode(callSuper = true)
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder
+public class TradeSettlementStartedEvent extends BaseEvent {
+    private String tradeReference;
+    private String symbol;
+}

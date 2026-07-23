@@ -192,7 +192,7 @@ spring:
         - id: notification_route
           uri: lb://notification-service
           predicates:
-            - Path=/api/v1/notifications/**, /api/v1/admin/notifications/**, /ws/notifications/**
+            - Path=/api/v1/notifications/**, /api/notifications/**, /api/preferences/**, /ws/notifications/**, /api/test/**, /api/v1/admin/notifications/**
           filters:
             - name: RateLimitFilter
             - name: ApiVersionFilter
