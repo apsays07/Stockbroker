@@ -1,0 +1,34 @@
+name: Docker Compose Syntax Validation
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Validate Development Stack Config
+        run: |
+          echo "Validating Development Mode compose configuration..."
+          docker compose config
+
+      - name: Validate Load-Balanced Stack Config
+        run: |
+          echo "Validating Load-Balanced Mode compose configuration..."
+          docker compose -f docker-compose.yml -f docker-compose.scale.yml config
+
+      - name: Validate Development Monitoring Stack Config
+        run: |
+          echo "Validating Development Monitoring compose configuration..."
+          docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.monitoring.yml config
+
+      - name: Validate Load-Balanced Monitoring Stack Config
+        run: |
+          echo "Validating Load-Balanced Monitoring compose configuration..."
+          docker compose -f docker-compose.yml -f docker-compose.scale.yml -f docker-compose.monitoring.yml -f docker-compose.scale.monitoring.yml config

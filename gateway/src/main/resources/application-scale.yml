@@ -1,0 +1,9 @@
+# Scale Profile Configuration
+# No static Simple Discovery client configs are needed since we load-balance dynamically via Eureka lb://backend.
+# Both gateway and backend instances will register with discovery-server automatically.
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false

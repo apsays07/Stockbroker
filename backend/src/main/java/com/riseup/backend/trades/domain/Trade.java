@@ -65,4 +65,10 @@ public class Trade extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private TradeStatus status;
+
+    @Column(name = "order_id")
+    private Long orderId;
+
+    @Column(name = "order_reference", length = 50)
+    private String orderReference;
 }

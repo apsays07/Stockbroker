@@ -2,216 +2,186 @@ package com.riseup.backend.wallet.service;
 
 import com.riseup.backend.auth.domain.User;
 import com.riseup.backend.auth.repository.UserRepository;
-import com.riseup.backend.core.constants.enums.WalletTransactionType;
 import com.riseup.backend.core.exception.ResourceConflictException;
 import com.riseup.backend.core.exception.ResourceNotFoundException;
-import com.riseup.backend.wallet.domain.Wallet;
-import com.riseup.backend.wallet.domain.WalletTransaction;
+import com.riseup.backend.security.jwt.JwtTokenProvider;
 import com.riseup.backend.wallet.dto.request.DepositRequest;
 import com.riseup.backend.wallet.dto.request.WithdrawRequest;
 import com.riseup.backend.wallet.dto.response.WalletResponse;
 import com.riseup.backend.wallet.dto.response.WalletTransactionResponse;
-import com.riseup.backend.wallet.repository.WalletRepository;
-import com.riseup.backend.wallet.repository.WalletTransactionRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import com.riseup.backend.notifications.service.NotificationService;
-import com.riseup.backend.core.constants.enums.NotificationType;
+import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.Random;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
-@Transactional
+@Slf4j
 public class WalletServiceImpl implements WalletService {
 
     private final UserRepository userRepository;
-    private final WalletRepository walletRepository;
-    private final WalletTransactionRepository walletTransactionRepository;
-    private final NotificationService notificationService;
-    private final Random random = new Random();
+    private final JwtTokenProvider jwtTokenProvider;
+    private final RestClient restClient;
 
     public WalletServiceImpl(
             UserRepository userRepository,
-            WalletRepository walletRepository,
-            WalletTransactionRepository walletTransactionRepository,
-            NotificationService notificationService) {
+            JwtTokenProvider jwtTokenProvider,
+            @Value("${app.wallet-service.url:http://localhost:5033}") String walletServiceUrl) {
         this.userRepository = userRepository;
-        this.walletRepository = walletRepository;
-        this.walletTransactionRepository = walletTransactionRepository;
-        this.notificationService = notificationService;
+        this.jwtTokenProvider = jwtTokenProvider;
+        this.restClient = RestClient.builder().baseUrl(walletServiceUrl).build();
+    }
+
+    private String getJwtToken(UUID userId) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof UserDetails userDetails) {
+            return jwtTokenProvider.generateAccessToken(userDetails.getUsername());
+        }
+        // Fallback: Generate a system JWT on the fly
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
+        return jwtTokenProvider.generateAccessToken(user.getEmail());
     }
 
     @Override
-    @Transactional(readOnly = true)
     public WalletResponse getWallet(UUID userId) {
-        Wallet wallet = getWalletEntityByUserId(userId);
-        return new WalletResponse(wallet.getAvailableBalance(), wallet.getBlockedBalance());
+        String token = getJwtToken(userId);
+        return restClient.get()
+                .uri("/api/v1/wallets")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .onStatus(status -> status.value() == 404, (req, resp) -> {
+                    throw new ResourceNotFoundException("Wallet not found");
+                })
+                .body(WalletResponse.class);
     }
 
     @Override
-    @org.springframework.cache.annotation.CacheEvict(value = "dashboard-summary", key = "#userId")
     public WalletResponse deposit(UUID userId, DepositRequest request) {
-        User user = getUserEntityById(userId);
-        Wallet wallet = getWalletEntityByUserId(userId);
-
-        BigDecimal amount = request.amount();
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Deposit amount must be greater than zero");
-        }
-
-        wallet.setAvailableBalance(wallet.getAvailableBalance().add(amount));
-        Wallet savedWallet = walletRepository.save(wallet);
-
-        String referenceId = generateReferenceId("DEP");
-        WalletTransaction transaction = WalletTransaction.builder()
-                .user(user)
-                .wallet(savedWallet)
-                .transactionType(WalletTransactionType.DEPOSIT)
-                .amount(amount)
-                .balanceAfterTransaction(savedWallet.getAvailableBalance())
-                .referenceId(referenceId)
-                .remarks("Deposit of " + amount)
-                .build();
-        walletTransactionRepository.save(transaction);
-
-        notificationService.createNotification(
-                userId,
-                "Wallet Credited",
-                "Deposited ₹" + amount,
-                NotificationType.WALLET_DEPOSIT
-        );
-
-        return new WalletResponse(savedWallet.getAvailableBalance(), savedWallet.getBlockedBalance());
+        String token = getJwtToken(userId);
+        return restClient.post()
+                .uri("/api/v1/wallets/deposit")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .onStatus(status -> status.value() == 409, (req, resp) -> {
+                    throw new ResourceConflictException("Idempotency/funds conflict");
+                })
+                .body(WalletResponse.class);
     }
 
     @Override
-    @org.springframework.cache.annotation.CacheEvict(value = "dashboard-summary", key = "#userId")
     public WalletResponse withdraw(UUID userId, WithdrawRequest request) {
-        User user = getUserEntityById(userId);
-        Wallet wallet = getWalletEntityByUserId(userId);
-
-        BigDecimal amount = request.amount();
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Withdrawal amount must be greater than zero");
-        }
-
-        if (wallet.getAvailableBalance().compareTo(amount) < 0) {
-            throw new ResourceConflictException("Insufficient wallet balance");
-        }
-
-        wallet.setAvailableBalance(wallet.getAvailableBalance().subtract(amount));
-        Wallet savedWallet = walletRepository.save(wallet);
-
-        String referenceId = generateReferenceId("WDL");
-        WalletTransaction transaction = WalletTransaction.builder()
-                .user(user)
-                .wallet(savedWallet)
-                .transactionType(WalletTransactionType.WITHDRAWAL)
-                .amount(amount)
-                .balanceAfterTransaction(savedWallet.getAvailableBalance())
-                .referenceId(referenceId)
-                .remarks("Withdrawal of " + amount)
-                .build();
-        walletTransactionRepository.save(transaction);
-
-        notificationService.createNotification(
-                userId,
-                "Wallet Debited",
-                "Withdrew ₹" + amount,
-                NotificationType.WALLET_WITHDRAWAL
-        );
-
-        return new WalletResponse(savedWallet.getAvailableBalance(), savedWallet.getBlockedBalance());
+        String token = getJwtToken(userId);
+        return restClient.post()
+                .uri("/api/v1/wallets/withdraw")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .onStatus(status -> status.value() == 409, (req, resp) -> {
+                    throw new ResourceConflictException("Insufficient funds / conflict");
+                })
+                .body(WalletResponse.class);
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Page<WalletTransactionResponse> getTransactions(UUID userId, Pageable pageable) {
-        // Validate user existence first
-        if (!userRepository.existsById(userId)) {
-            throw new ResourceNotFoundException("User not found");
+        String token = getJwtToken(userId);
+        // Page requests over REST can be simplified or mapped
+        try {
+            Map<String, Object> pageResult = restClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/api/v1/wallets/transactions")
+                            .queryParam("page", pageable.getPageNumber())
+                            .queryParam("size", pageable.getPageSize())
+                            .build())
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+
+            if (pageResult == null || !pageResult.containsKey("content")) {
+                return Page.empty();
+            }
+
+            List<Map<String, Object>> contentList = (List<Map<String, Object>>) pageResult.get("content");
+            List<WalletTransactionResponse> mappedContent = contentList.stream()
+                    .map(m -> new WalletTransactionResponse(
+                            (String) m.get("transactionType"),
+                            new BigDecimal(m.get("amount").toString()),
+                            (String) m.get("referenceId"),
+                            (String) m.get("remarks"),
+                            null // Date mapping can be parsed if needed
+                    )).toList();
+
+            return new PageImpl<>(mappedContent, pageable, mappedContent.size());
+        } catch (Exception ex) {
+            log.error("Failed to query transaction history", ex);
+            return Page.empty();
         }
-        Page<WalletTransaction> transactions = walletTransactionRepository.findByUser_Id(userId, pageable);
-        return transactions.map(tx -> new WalletTransactionResponse(
-                tx.getTransactionType().name(),
-                tx.getAmount(),
-                tx.getReferenceId(),
-                tx.getRemarks(),
-                tx.getCreatedAt()
-        ));
     }
 
     @Override
-    @org.springframework.cache.annotation.CacheEvict(value = "dashboard-summary", key = "#userId")
     public void reserveFunds(UUID userId, BigDecimal amount, String orderReference) {
-        User user = getUserEntityById(userId);
-        Wallet wallet = getWalletEntityByUserId(userId);
-
-        if (wallet.getAvailableBalance().compareTo(amount) < 0) {
-            throw new ResourceConflictException("Insufficient wallet balance for reservation");
-        }
-
-        wallet.setAvailableBalance(wallet.getAvailableBalance().subtract(amount));
-        wallet.setBlockedBalance(wallet.getBlockedBalance().add(amount));
-        Wallet savedWallet = walletRepository.save(wallet);
-
-        WalletTransaction transaction = WalletTransaction.builder()
-                .user(user)
-                .wallet(savedWallet)
-                .transactionType(WalletTransactionType.ORDER_BLOCK)
-                .amount(amount)
-                .balanceAfterTransaction(savedWallet.getAvailableBalance())
-                .referenceId(orderReference)
-                .remarks("Reserved ₹" + amount + " for order " + orderReference)
-                .build();
-        walletTransactionRepository.save(transaction);
+        String token = getJwtToken(userId);
+        Map<String, Object> body = Map.of(
+                "amount", amount,
+                "orderReference", orderReference
+        );
+        restClient.post()
+                .uri("/api/v1/wallets/reserve")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     @Override
-    @org.springframework.cache.annotation.CacheEvict(value = "dashboard-summary", key = "#userId")
     public void releaseFunds(UUID userId, BigDecimal amount, String orderReference) {
-        User user = getUserEntityById(userId);
-        Wallet wallet = getWalletEntityByUserId(userId);
-
-        if (wallet.getBlockedBalance().compareTo(amount) < 0) {
-            throw new ResourceConflictException("Insufficient blocked balance for release");
-        }
-
-        wallet.setAvailableBalance(wallet.getAvailableBalance().add(amount));
-        wallet.setBlockedBalance(wallet.getBlockedBalance().subtract(amount));
-        Wallet savedWallet = walletRepository.save(wallet);
-
-        WalletTransaction transaction = WalletTransaction.builder()
-                .user(user)
-                .wallet(savedWallet)
-                .transactionType(WalletTransactionType.ORDER_RELEASE)
-                .amount(amount)
-                .balanceAfterTransaction(savedWallet.getAvailableBalance())
-                .referenceId(orderReference)
-                .remarks("Released ₹" + amount + " from order " + orderReference)
-                .build();
-        walletTransactionRepository.save(transaction);
+        String token = getJwtToken(userId);
+        Map<String, Object> body = Map.of(
+                "amount", amount,
+                "orderReference", orderReference
+        );
+        restClient.post()
+                .uri("/api/v1/wallets/release")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
     }
 
-    private User getUserEntityById(UUID userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-    }
-
-    private Wallet getWalletEntityByUserId(UUID userId) {
-        return walletRepository.findByUserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
-    }
-
-    private String generateReferenceId(String prefix) {
-        String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        int randomNum = 10000 + random.nextInt(90000); // Ensures 5-digit number
-        return String.format("%s-%s-%d", prefix, dateStr, randomNum);
+    @Override
+    public void commitReservedFunds(UUID userId, BigDecimal amount, String orderReference) {
+        String token = getJwtToken(userId);
+        Map<String, Object> body = Map.of(
+                "amount", amount,
+                "orderReference", orderReference
+        );
+        restClient.post()
+                .uri("/api/v1/wallets/confirm")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
     }
 }

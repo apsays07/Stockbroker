@@ -1,0 +1,15 @@
+package com.riseup.report.entity.enums;
+
+public enum ReportType {
+    TRADE_HISTORY,
+    HOLDINGS,
+    PORTFOLIO_SUMMARY,
+    PORTFOLIO_PERFORMANCE,
+    DAILY_STATEMENT,
+    MONTHLY_STATEMENT,
+    YEARLY_STATEMENT,
+    WALLET_LEDGER,
+    TAX_SUMMARY,
+    CAPITAL_GAIN,
+    CONTRACT_NOTE
+}

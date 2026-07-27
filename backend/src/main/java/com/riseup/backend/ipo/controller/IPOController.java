@@ -15,8 +15,13 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+
 @RestController
 @RequestMapping("/api/v1/ipo")
+@Tag(name = "Initial Public Offerings (IPO)", description = "Endpoints for retrieving active IPO listings and placing subscriptions")
 public class IPOController {
 
     private final IPOService ipoService;
@@ -26,11 +31,20 @@ public class IPOController {
     }
 
     @GetMapping("/active")
+    @Operation(summary = "Get Active IPOs", description = "Retrieves a list of all currently active Initial Public Offerings")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "List of active IPOs retrieved successfully")
+    })
     public ResponseEntity<ApiResponse<List<IPOResponse>>> getActiveIPOs() {
         return ResponseEntity.ok(ApiResponse.success(List.of(), "Active IPO list retrieved"));
     }
 
     @PostMapping("/subscribe")
+    @Operation(summary = "Subscribe to IPO", description = "Subscribes to an active IPO by specifying user, IPO, shares and price")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Subscribed to IPO successfully"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid subscription details / validation failed")
+    })
     public ResponseEntity<ApiResponse<IPOSubscriptionResponse>> subscribe(
             @RequestParam UUID userId,
             @RequestParam UUID ipoId,

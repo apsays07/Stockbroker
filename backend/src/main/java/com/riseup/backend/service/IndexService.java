@@ -1,18 +1,13 @@
 package com.riseup.backend.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.riseup.backend.model.IndexData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -22,10 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class IndexService {
 
     private static final Logger log = LoggerFactory.getLogger(IndexService.class);
-    private final ObjectMapper objectMapper = new ObjectMapper();
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(4))
-            .build();
+    private final YahooFinanceClient yahooFinanceClient;
     private final Random random = new Random();
 
     // Map of name -> symbol for Yahoo Finance query
@@ -50,74 +42,32 @@ public class IndexService {
 
     // Current state containing latest quotes
     private final Map<String, IndexData> currentData = new ConcurrentHashMap<>();
+    private final Map<String, String> symbolToName = new HashMap<>();
 
-    public IndexService() {
+    public IndexService(YahooFinanceClient yahooFinanceClient) {
+        this.yahooFinanceClient = yahooFinanceClient;
         // Initialize current state with baselines
         BASELINES.forEach((name, val) -> 
             currentData.put(name, new IndexData(val, 0.0, 0.0))
         );
+        SYMBOLS.forEach((name, sym) -> symbolToName.put(sym, name));
     }
 
+    @Cacheable(value = "market-data", key = "'indices'")
     public Map<String, IndexData> getIndicesData() {
         return new HashMap<>(currentData);
     }
 
     @Scheduled(fixedRate = 5000)
+    @CacheEvict(value = "market-data", key = "'indices'")
     public void updateIndices() {
         try {
-            fetchFromYahooFinance();
+            Map<String, IndexData> updated = yahooFinanceClient.fetchFromYahooFinance(SYMBOLS, symbolToName).get();
+            currentData.putAll(updated);
         } catch (Exception e) {
             log.warn("⚠️ Yahoo Finance fetch failed ({}), using simulated mock fluctuations instead.", e.getMessage());
             simulateFluctuations();
         }
-    }
-
-    private void fetchFromYahooFinance() throws Exception {
-        String symbolsParam = String.join(",", SYMBOLS.values()).replace("^", "%5E");
-        String url = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=" + symbolsParam;
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-                .timeout(Duration.ofSeconds(4))
-                .build();
-
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() != 200) {
-            throw new RuntimeException("HTTP Error " + response.statusCode());
-        }
-
-        JsonNode root = objectMapper.readTree(response.body());
-        JsonNode result = root.path("quoteResponse").path("result");
-
-        if (result.isArray() && result.size() > 0) {
-            Map<String, IndexData> updated = new HashMap<>();
-            
-            // Map Yahoo symbols back to our names
-            Map<String, String> symbolToName = new HashMap<>();
-            SYMBOLS.forEach((name, sym) -> symbolToName.put(sym, name));
-
-            for (JsonNode node : result) {
-                String sym = node.path("symbol").asText();
-                String name = symbolToName.get(sym);
-                
-                if (name != null) {
-                    double price = node.path("regularMarketPrice").asDouble();
-                    double change = node.path("regularMarketChange").asDouble();
-                    double percent = node.path("regularMarketChangePercent").asDouble();
-                    
-                    updated.put(name, new IndexData(price, change, percent));
-                }
-            }
-
-            if (!updated.isEmpty()) {
-                currentData.putAll(updated);
-                log.debug("Successfully updated indices from Yahoo Finance");
-                return;
-            }
-        }
-        throw new RuntimeException("Empty/Invalid response body");
     }
 
     private void simulateFluctuations() {
@@ -136,7 +86,7 @@ public class IndexService {
             newValue = Math.round(newValue * 100.0) / 100.0;
             absoluteChange = Math.round(absoluteChange * 100.0) / 100.0;
             changePercent = Math.round(changePercent * 100.0) / 100.0;
-
+ 
             currentData.put(name, new IndexData(newValue, absoluteChange, changePercent));
         });
         log.debug("Simulated market fluctuations updated");

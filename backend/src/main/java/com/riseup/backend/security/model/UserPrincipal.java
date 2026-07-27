@@ -1,6 +1,7 @@
 package com.riseup.backend.security.model;
 
 import com.riseup.backend.auth.domain.User;
+import com.riseup.backend.auth.domain.UserStatus;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,12 +22,12 @@ public class UserPrincipal implements UserDetails {
     public UserPrincipal(User user) {
         this.id = user.getId();
         this.email = user.getEmail();
-        this.password = user.getPasswordHash();
-        this.enabled = user.isEnabled() && !user.isDeleted();
+        this.password = "";
+        this.enabled = user.isEnabled() && !user.isDeleted() && user.getStatus() == UserStatus.ACTIVE;
         
         if (user.getRoles() != null) {
             this.authorities = user.getRoles().stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getName().name()))
+                .map(roleName -> new SimpleGrantedAuthority("ROLE_" + roleName))
                 .collect(Collectors.toList());
         } else {
             this.authorities = Collections.emptyList();

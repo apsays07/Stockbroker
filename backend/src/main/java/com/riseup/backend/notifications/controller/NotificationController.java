@@ -12,8 +12,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+
 @RestController
 @RequestMapping("/api/notifications")
+@Tag(name = "Notifications", description = "Endpoints for retrieving and managing user notifications")
 public class NotificationController {
 
     private final NotificationService notificationService;
@@ -23,6 +28,11 @@ public class NotificationController {
     }
 
     @GetMapping
+    @Operation(summary = "Get Notifications", description = "Retrieves a paginated list of all system notifications for the authenticated user")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Notifications retrieved successfully"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "User is not authenticated")
+    })
     public ResponseEntity<ApiResponse<Page<NotificationResponse>>> getNotifications(
             @AuthenticationPrincipal UserPrincipal principal,
             @PageableDefault(size = 20) Pageable pageable) {
@@ -31,6 +41,7 @@ public class NotificationController {
     }
 
     @GetMapping("/unread-count")
+    @Operation(summary = "Get Unread Count", description = "Retrieves the count of unread notifications for the user")
     public ResponseEntity<ApiResponse<NotificationCountResponse>> getUnreadCount(
             @AuthenticationPrincipal UserPrincipal principal) {
         long count = notificationService.getUnreadCount(principal.getId());
@@ -38,6 +49,12 @@ public class NotificationController {
     }
 
     @PutMapping("/{id}/read")
+    @Operation(summary = "Mark Notification as Read", description = "Marks a specific notification as read by its ID")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Notification marked as read successfully"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "User is not authenticated"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Notification not found")
+    })
     public ResponseEntity<ApiResponse<Void>> markAsRead(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable("id") Long id) {

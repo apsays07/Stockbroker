@@ -14,4 +14,6 @@ public interface TradeService {
     Page<TradeHistoryResponse> getTradeHistory(UUID userId, Pageable pageable);
     TradeSummaryResponse getTradeSummary(UUID userId);
     long getTradeCount(UUID userId);
+    TradeResponse executeTradeForOrder(UUID userId, Long orderId, String orderReference, String symbol, int quantity, com.riseup.backend.core.constants.enums.TradeType tradeType);
+    void cancelTradeForOrder(UUID userId, Long orderId);
 }

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+        .card { background-color: #ffffff; max-width: 600px; margin: 0 auto; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .header { text-align: center; border-bottom: 2px solid #eef2f5; padding-bottom: 20px; margin-bottom: 20px; }
+        .logo { font-size: 24px; font-weight: bold; color: #3b82f6; text-decoration: none; }
+        .content { line-height: 1.6; }
+        .button { display: inline-block; padding: 12px 24px; background-color: #3b82f6; color: #ffffff; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 20px; }
+        .footer { text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #eef2f5; padding-top: 20px; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <a href="#" class="logo">RiseUp Brokerage</a>
+        </div>
+        <div class="content">
+            <h2>Welcome to RiseUp, <span th:text="${name}">User</span>!</h2>
+            <p>We are absolutely thrilled to welcome you to the RiseUp Enterprise Stock Brokerage Platform. Start monitoring the markets and trading securely with state-of-the-art tools.</p>
+            <p>Your account is successfully active now. Feel free to explore your dashboard and place your first trade.</p>
+            <a href="https://riseup.com/dashboard" class="button">Go to Dashboard</a>
+        </div>
+        <div class="footer">
+            <p>RiseUp Brokerage Platform &copy; 2026. All rights reserved.</p>
+            <p>102 Financial District, Mumbai, India</p>
+        </div>
+    </div>
+</body>
+</html>

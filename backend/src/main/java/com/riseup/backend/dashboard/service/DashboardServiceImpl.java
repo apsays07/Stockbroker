@@ -48,7 +48,7 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
-    @Cacheable(value = "dashboard-summary", key = "#userId")
+    @Cacheable(value = "dashboard", key = "#userId")
     public DashboardSummaryResponse getDashboardSummary(UUID userId) {
         WalletResponse wallet = walletService.getWallet(userId);
         PortfolioSummaryResponse portfolio = portfolioService.getSummary(userId);

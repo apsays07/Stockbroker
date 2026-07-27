@@ -49,4 +49,55 @@ public class AuditLog extends BaseEntity {
 
     @Column(name = "ip_address")
     private String ipAddress;
+
+    @Column(name = "browser")
+    private String browser;
+
+    @Column(name = "operating_system")
+    private String operatingSystem;
+
+    @Column(name = "device_name")
+    private String deviceName;
+
+    @Column(name = "request_id")
+    private String requestId;
+
+    @Column(name = "endpoint")
+    private String endpoint;
+
+    @Column(name = "http_method", length = 10)
+    private String httpMethod;
+
+    @Column(name = "execution_time_ms")
+    private Long executionTimeMs;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "execution_category", length = 10)
+    private ExecutionCategory executionCategory;
+
+    @Column(name = "entity_type")
+    private String entityType;
+
+    @Column(name = "entity_id")
+    private String entityId;
+
+    @Column(name = "old_value", columnDefinition = "TEXT")
+    private String oldValue;
+
+    @Column(name = "new_value", columnDefinition = "TEXT")
+    private String newValue;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", length = 20)
+    private AuditStatus status;
+
+    @Column(name = "failure_reason", columnDefinition = "TEXT")
+    private String failureReason;
+
+    @Column(name = "http_status")
+    private Integer httpStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "module")
+    private AuditModule module;
 }

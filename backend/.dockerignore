@@ -1,0 +1,15 @@
+# Ignore maven build output and local tooling folders
+target/
+.git/
+.github/
+.idea/
+.vscode/
+*.log
+node_modules/
+coverage/
+Dockerfile
+.dockerignore
+mvnw
+mvnw.cmd
+.mvn/
+*.md

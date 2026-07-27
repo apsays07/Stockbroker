@@ -1,0 +1,3 @@
+ALTER TABLE email_verifications ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE email_logs ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE notification_preferences ADD COLUMN version BIGINT NOT NULL DEFAULT 0;

@@ -1,0 +1,18 @@
+.git
+.gemini
+.agents
+.idea
+.vscode
+
+docker-compose*.yml
+Makefile
+README.md
+structure
+
+# Ignore dependency folders
+**/node_modules/
+
+# Ignore IDE/build caches only
+**/.classpath
+**/.project
+**/.settings/

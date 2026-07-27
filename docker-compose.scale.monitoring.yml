@@ -1,0 +1,4 @@
+services:
+  prometheus:
+    volumes:
+      - ./monitoring/prometheus/prometheus.scale.yml:/etc/prometheus/prometheus.yml

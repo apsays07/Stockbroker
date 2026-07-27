@@ -64,20 +64,30 @@ graph TD
 ## 2. Updated Package & Directory Tree
 
 ```text
-backend/
-├── pom.xml                                     # Parent Maven descriptor
-├── Dockerfile                                  # Multi-stage production container build
-├── docker-compose.yml                          # Simple local stack (Postgres + Redis)
+pom.xml                                         # Root Maven aggregator POM
 │
-├── deploy/                                     # Infrastructure as Code (IaC)
-│   ├── kubernetes/
-│   │   ├── deployment.yaml
-│   │   ├── service.yaml
-│   │   ├── configmap.yaml
-│   │   └── ingress.yaml
-│   └── aws/
-│       └── task-definition.json
+├── shared/                                     # Shared common module (DTOs, Exceptions)
+│   ├── pom.xml
+│   └── src/main/java/com/riseup/backend/core/
+│       ├── dto/ (ApiResponse, ErrorResponse)
+│       ├── exception/ (RateLimitExceededException, etc.)
+│       └── constants/ (ApiConstants, RoleType)
 │
+├── gateway/                                    # Central API Gateway module (Spring Cloud Gateway)
+│   ├── pom.xml
+│   ├── Dockerfile
+│   └── src/main/java/com/riseup/gateway/
+│       ├── config/
+│       ├── filter/
+│       ├── security/
+│       ├── health/
+│       └── exception/
+│
+├── backend/
+│   ├── pom.xml                                     # Monolith Maven descriptor
+│   ├── Dockerfile                                  # Multi-stage production container build
+│   ├── docker-compose.yml                          # Simple local stack (Postgres + Redis)
+│   │
 ├── src/
 │   ├── main/
 │   │   ├── java/com/riseup/brokerage/
@@ -235,12 +245,12 @@ sequenceDiagram
 
 ---
 
-## 4. Docker, Kubernetes, and AWS Monolithic Configurations
+## 4. Docker Compose Overrides Configuration
 
-Deployments target a unified service deployment rather than multi-microservice container sets:
+Deployments target a modular Docker Compose multi-file architecture to support local development and load-balanced scaling:
 
-* **Docker Compose**: Spins up PostgreSQL, Redis, and the compiled application jar as a single stack (no Kafka instances).
-* **Kubernetes Service**: Routes traffic straight to the backend service deployment using standard sticky sessions or round-robin balancing (no Istio/Linkerd service mesh sidecars).
-
----
-*End of Blueprint.*
+* **docker-compose.yml**: Spins up core datastores (PostgreSQL, Redis, Kafka, Kafka-UI) and the NGINX reverse proxy.
+* **docker-compose.override.yml**: Development overlay containing the single backend container.
+* **docker-compose.scale.yml**: Scale overlay containing three load-balanced backend containers behind NGINX.
+* **docker-compose.monitoring.yml**: Monitoring overlay containing Prometheus, Grafana, and exporters.
+* **docker-compose.scale.monitoring.yml**: Monitoring scale overlay containing Prometheus overrides to scrape all three backend containers.

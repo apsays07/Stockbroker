@@ -1,16 +1,18 @@
 package com.riseup.backend.marketdata.service;
 
 import com.riseup.backend.core.constants.enums.MarketStatus;
-import com.riseup.backend.marketdata.cache.CacheService;
 import com.riseup.backend.marketdata.domain.Stock;
 import com.riseup.backend.marketdata.dto.response.*;
 import com.riseup.backend.marketdata.mapper.StockMapper;
 import com.riseup.backend.marketdata.repository.StockPriceHistoryRepository;
 import com.riseup.backend.marketdata.repository.StockRepository;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import io.micrometer.observation.annotation.Observed;
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -22,61 +24,43 @@ public class MarketDataServiceImpl implements MarketDataService {
 
     private final StockRepository stockRepository;
     private final StockPriceHistoryRepository stockPriceHistoryRepository;
-    private final CacheService cacheService;
 
     public MarketDataServiceImpl(
             StockRepository stockRepository,
-            StockPriceHistoryRepository stockPriceHistoryRepository,
-            CacheService cacheService) {
+            StockPriceHistoryRepository stockPriceHistoryRepository) {
         this.stockRepository = stockRepository;
         this.stockPriceHistoryRepository = stockPriceHistoryRepository;
-        this.cacheService = cacheService;
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "market-data", key = "#pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort.toString()")
     public Page<StockResponse> getAllStocks(Pageable pageable) {
-        String cacheKey = "stocks:" + pageable.getPageNumber() + ":" + pageable.getPageSize() + ":" + pageable.getSort().toString();
-        Page<StockResponse> cached = (Page<StockResponse>) cacheService.get(cacheKey);
-        if (cached != null) {
-            return cached;
-        }
-        Page<StockResponse> result = stockRepository.findAll(pageable).map(StockMapper::toStockResponse);
-        cacheService.put(cacheKey, result);
-        return result;
+        return stockRepository.findAll(pageable).map(StockMapper::toStockResponse);
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "stock-details", key = "#symbol.toUpperCase()", sync = true)
     public StockResponse getBySymbol(String symbol) {
-        String cacheKey = "stock:" + symbol.toUpperCase();
-        StockResponse cached = (StockResponse) cacheService.get(cacheKey);
-        if (cached != null) {
-            return cached;
-        }
         Stock stock = stockRepository.findBySymbol(symbol.toUpperCase())
                 .orElseThrow(() -> new IllegalArgumentException("Stock not found with symbol: " + symbol));
-        StockResponse result = StockMapper.toStockResponse(stock);
-        cacheService.put(cacheKey, result);
-        return result;
+        return StockMapper.toStockResponse(stock);
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "stock-search", key = "#query.toLowerCase() + ':' + #pageable.pageNumber + ':' + #pageable.pageSize")
+    @Observed(name = "market.search")
+    @RateLimiter(name = "marketSearch")
     public Page<StockSearchResponse> searchStocks(String query, Pageable pageable) {
-        String cacheKey = "search:" + query.toLowerCase() + ":" + pageable.getPageNumber() + ":" + pageable.getPageSize();
-        Page<StockSearchResponse> cached = (Page<StockSearchResponse>) cacheService.get(cacheKey);
-        if (cached != null) {
-            return cached;
-        }
-        Page<StockSearchResponse> result = stockRepository.findBySymbolContainingIgnoreCaseOrCompanyNameContainingIgnoreCase(query, query, pageable)
+        return stockRepository.findBySymbolContainingIgnoreCaseOrCompanyNameContainingIgnoreCase(query, query, pageable)
                 .map(StockMapper::toStockSearchResponse);
-        cacheService.put(cacheKey, result);
-        return result;
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "market-data", key = "'top-gainers'")
     public List<TopGainerResponse> getTopGainers() {
         List<Stock> stocks = stockRepository.findByIsActiveTrue();
         return stocks.stream()
@@ -88,6 +72,7 @@ public class MarketDataServiceImpl implements MarketDataService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "market-data", key = "'top-losers'")
     public List<TopLoserResponse> getTopLosers() {
         List<Stock> stocks = stockRepository.findByIsActiveTrue();
         return stocks.stream()
@@ -142,6 +127,7 @@ public class MarketDataServiceImpl implements MarketDataService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "market-overview", key = "'overview'", sync = true)
     public MarketOverviewResponse getMarketOverview() {
         List<Stock> stocks = stockRepository.findByIsActiveTrue();
         long total = stocks.size();
@@ -184,5 +170,11 @@ public class MarketDataServiceImpl implements MarketDataService {
                 .orElseThrow(() -> new IllegalArgumentException("Stock not found with symbol: " + symbol));
         return stockPriceHistoryRepository.findByStockId(stock.getId(), pageable)
                 .map(StockMapper::toStockHistoryResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Stock> getRawStocks() {
+        return stockRepository.findByIsActiveTrue();
     }
 }

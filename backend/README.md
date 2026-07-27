@@ -1,5 +1,11 @@
 # RiseUp Stock Brokerage - Spring Boot Backend
 
+[![CI Build Status](https://github.com/sprasad2005/stockbrokeproj/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/sprasad2005/stockbrokeproj/actions/workflows/backend-ci.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=sprasad2005_stockbrokeproj&metric=alert_status)](https://sonarcloud.io/dashboard?id=sprasad2005_stockbrokeproj)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=sprasad2005_stockbrokeproj&metric=coverage)](https://sonarcloud.io/dashboard?id=sprasad2005_stockbrokeproj)
+[![Docker Pulls](https://img.shields.io/docker/pulls/shivam0405/riseup-backend)](https://hub.docker.com/r/shivam0405/riseup-backend)
+[![License](https://img.shields.io/badge/License-Proprietary-blue.svg)](LICENSE)
+
 The backend of the **RiseUp** minimal trading terminal is a robust, secure, and highly performant corporate-grade service built using **Spring Boot 3.2.5** and **Java 17**. It handles real-time stock and option transactions, user wallets, portfolio statistics, IPO subscriptions, custom watchlists, and live market data.
 
 ---

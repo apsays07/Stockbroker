@@ -14,11 +14,18 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import io.micrometer.observation.annotation.Observed;
+import com.riseup.backend.audit.annotation.Audit;
+import com.riseup.backend.audit.domain.AuditActionType;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.UUID;
+import com.riseup.backend.kafka.service.KafkaEventPublisher;
+import com.riseup.backend.kafka.event.PortfolioUpdatedEvent;
 
 @Service
 @Transactional
@@ -27,18 +34,23 @@ public class PortfolioServiceImpl implements PortfolioService {
     private final UserRepository userRepository;
     private final StockRepository stockRepository;
     private final HoldingRepository holdingRepository;
+    private final KafkaEventPublisher kafkaEventPublisher;
 
     public PortfolioServiceImpl(
             UserRepository userRepository,
             StockRepository stockRepository,
-            HoldingRepository holdingRepository) {
+            HoldingRepository holdingRepository,
+            KafkaEventPublisher kafkaEventPublisher) {
         this.userRepository = userRepository;
         this.stockRepository = stockRepository;
         this.holdingRepository = holdingRepository;
+        this.kafkaEventPublisher = kafkaEventPublisher;
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "portfolio-holdings", key = "#userId + ':' + #pageable.pageNumber + ':' + #pageable.pageSize")
+    @Observed(name = "portfolio.load")
     public Page<HoldingResponse> getPortfolio(UUID userId, Pageable pageable) {
         // Validate user exists
         if (!userRepository.existsById(userId)) {
@@ -64,6 +76,7 @@ public class PortfolioServiceImpl implements PortfolioService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "portfolio-summary", key = "#userId")
     public PortfolioSummaryResponse getSummary(UUID userId) {
         // Validate user exists
         if (!userRepository.existsById(userId)) {
@@ -109,6 +122,8 @@ public class PortfolioServiceImpl implements PortfolioService {
     }
 
     @Override
+    @Audit(action = AuditActionType.PORTFOLIO_UPDATED, entity = "PORTFOLIO", description = "Add stock holding")
+    @CacheEvict(value = {"portfolio-summary", "portfolio-holdings"}, key = "#userId", allEntries = true)
     public void addHolding(UUID userId, String symbol, int quantity, BigDecimal buyPrice) {
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than zero");
@@ -146,9 +161,16 @@ public class PortfolioServiceImpl implements PortfolioService {
         }
 
         holdingRepository.save(holding);
+
+        kafkaEventPublisher.publish(PortfolioUpdatedEvent.builder()
+                .userId(userId)
+                .eventType("portfolio.updated")
+                .symbol(symbol)
+                .build());
     }
 
     @Override
+    @CacheEvict(value = {"portfolio-summary", "portfolio-holdings"}, key = "#userId", allEntries = true)
     public void removeHolding(UUID userId, String symbol, int quantity) {
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than zero");
@@ -175,6 +197,12 @@ public class PortfolioServiceImpl implements PortfolioService {
             holding.setInvestedValue(newInvestedValue);
             holdingRepository.save(holding);
         }
+
+        kafkaEventPublisher.publish(PortfolioUpdatedEvent.builder()
+                .userId(userId)
+                .eventType("portfolio.updated")
+                .symbol(symbol)
+                .build());
     }
 
     private HoldingResponse mapToHoldingResponse(Holding holding) {

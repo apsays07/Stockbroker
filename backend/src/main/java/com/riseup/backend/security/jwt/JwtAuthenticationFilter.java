@@ -1,5 +1,8 @@
 package com.riseup.backend.security.jwt;
 
+import com.riseup.backend.core.exception.AccountDisabledException;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+import com.riseup.backend.security.jwt.JwtTokenProvider;
 import com.riseup.backend.security.service.CustomUserDetailsService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -22,10 +25,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
     private final CustomUserDetailsService customUserDetailsService;
+    private final HandlerExceptionResolver resolver;
 
-    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider, CustomUserDetailsService customUserDetailsService) {
+    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider, CustomUserDetailsService customUserDetailsService, HandlerExceptionResolver resolver) {
         this.tokenProvider = tokenProvider;
         this.customUserDetailsService = customUserDetailsService;
+        this.resolver = resolver;
     }
 
     @Override
@@ -36,6 +41,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (token != null && tokenProvider.validateToken(token)) {
                 String email = tokenProvider.getEmailFromJWT(token);
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
+                
+                if (!userDetails.isEnabled()) {
+                    log.warn("User account is disabled, suspended, or blocked: {}", email);
+                    SecurityContextHolder.clearContext();
+                    resolver.resolveException(request, response, null, new AccountDisabledException("Account is suspended or blocked"));
+                    return;
+                }
                 
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         userDetails, null, userDetails.getAuthorities());
