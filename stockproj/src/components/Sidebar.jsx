@@ -76,14 +76,31 @@ function Sidebar({ activeTab }) {
     <aside className="app-sidebar">
       {/* ── Logo ── */}
       <div className="sb-logo" onClick={() => navigate("/dashboard")}>
-        <svg width="32" height="32" viewBox="0 0 40 40" fill="none">
-          <rect x="4" y="14" width="14" height="14" rx="2" fill="#00b386" />
-          <rect x="12" y="8" width="14" height="14" rx="2" fill="#00d09c" opacity="0.85" />
-          <rect x="20" y="14" width="14" height="14" rx="2" fill="#00b386" opacity="0.5" />
+        {/* RiseUp Diamond Gem Icon — matches reference */}
+        <svg width="34" height="34" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+          {/* Outer diamond shape */}
+          <path
+            d="M22 3 L39 16 L32 41 L12 41 L5 16 Z"
+            fill="url(#riseup-grad)"
+            rx="3"
+          />
+          {/* Top-left facet — lighter */}
+          <path d="M22 3 L39 16 L22 13 Z" fill="rgba(255,255,255,0.18)" />
+          {/* Inner dark upward arrow */}
+          <path
+            d="M22 14 L30 30 L22 25 L14 30 Z"
+            fill="#0d4f3c"
+            opacity="0.85"
+          />
+          <defs>
+            <linearGradient id="riseup-grad" x1="5" y1="3" x2="39" y2="41" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#2ecc8e" />
+              <stop offset="100%" stopColor="#00956a" />
+            </linearGradient>
+          </defs>
         </svg>
         <span className="sb-brand">
-          <span className="sb-brand-dark">Rise</span>
-          <span className="sb-brand-green">Up</span>
+          <span className="sb-brand-dark">Rise</span><span className="sb-brand-green">Up</span>
         </span>
       </div>
 

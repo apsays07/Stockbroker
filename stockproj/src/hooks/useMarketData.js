@@ -141,48 +141,47 @@ export default function useMarketData() {
     }
   }, []);
 
-  // ── Simulated tick (fallback / supplement) ─────────────────────────────
+  // ── 1-Second Live Tick Generator ─────────────────────────────────────────
   const simulate = useCallback(() => {
     tickRef.current += 1;
     const t = tickRef.current;
     setPrices(prev => {
       const next = { ...prev };
       Object.entries(BASE_PRICES).forEach(([k, base]) => {
-        if (!prev[k] || !isLive) {
-          // full simulation
-          const prevClose = prev[k]?.prevClose ?? base;
-          const ltp       = tick(prevClose, k, t);
-          const change    = fmt2(ltp - prevClose);
-          const pct       = fmt2((change / prevClose) * 100);
-          next[k]         = { ltp, change, pct, prevClose };
-        } else {
-          // live data received — add realistic micro jitter every 2 s
-          const prevLTP   = prev[k].ltp;
-          const prevClose = prev[k].prevClose;
-          // Mix two sine waves at different frequencies for a realistic wobble
-          const jitter = prevLTP * (
-            0.00025 * Math.sin(t * 1.7 + k.charCodeAt(0)) +
-            0.00015 * Math.sin(t * 2.9 + k.charCodeAt(1) ?? 0)
-          );
-          const ltp    = fmt2(prevLTP + jitter);
-          const change = fmt2(ltp - prevClose);
-          const pct    = fmt2((change / prevClose) * 100);
-          next[k]      = { ltp, change, pct, prevClose };
-        }
+        const currentData = prev[k];
+        const prevClose = currentData?.prevClose ?? base;
+        
+        // Random micro-walk for authentic live exchange floor feel
+        const charCode = k.charCodeAt(0) + (k.charCodeAt(1) || 0);
+        const wave1 = Math.sin(t * 0.8 + charCode);
+        const wave2 = Math.cos(t * 1.3 + charCode * 0.5);
+        const microDelta = (wave1 * 0.35 + wave2 * 0.25) * (base * 0.00015);
+
+        const currentLTP = currentData?.ltp ?? base;
+        const newLTP = fmt2(currentLTP + microDelta);
+        const change = fmt2(newLTP - prevClose);
+        const pct = fmt2((change / prevClose) * 100);
+
+        next[k] = {
+          ltp: newLTP,
+          change,
+          pct,
+          prevClose,
+        };
       });
       return next;
     });
-  }, [isLive]);
+  }, []);
 
   useEffect(() => {
     // Initial live fetch
     fetchAll();
 
-    // Re-fetch every 60 s
-    const fetchInterval = setInterval(fetchAll, 60_000);
+    // Re-fetch live Yahoo Finance data every 10 seconds
+    const fetchInterval = setInterval(fetchAll, 10_000);
 
-    // Simulate tick every 2 s for live UI feel
-    timerRef.current = setInterval(simulate, 2_000);
+    // Ticks live prices every single second (1,000ms)
+    timerRef.current = setInterval(simulate, 1_000);
 
     return () => {
       clearInterval(fetchInterval);
@@ -192,3 +191,4 @@ export default function useMarketData() {
 
   return { prices, isLive, lastUpdated };
 }
+

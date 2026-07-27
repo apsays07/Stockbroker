@@ -1,15 +1,15 @@
 import React, { useState } from "react";
 import Sidebar from "./Sidebar";
 import ExactMarketHeader from "./ExactMarketHeader";
-import CompanyLogo from "./CompanyLogo";
 import {
   ChevronDown,
   CheckCircle2,
-  AlertCircle,
-  Clock,
-  ArrowRight,
-  ShieldCheck,
+  TrendingUp,
+  Calendar,
+  Layers,
   Zap,
+  Minus,
+  Plus,
 } from "lucide-react";
 import "./IpoDashboard.css";
 
@@ -20,14 +20,14 @@ const ipoList = [
     ticker: "MANIPAL",
     category: "Mainboard",
     closingDate: "31 Jul",
+    openDate: "29 Jul",
     isLastDay: false,
-    subscription: "--",
+    subscription: null,
     status: "Pre-apply",
-    priceRange: "₹340 - ₹360",
+    priceRange: "₹340 – ₹360",
     minInv: "₹14,400",
     lotSize: 40,
     issueSize: "₹4,200 Cr",
-    openDate: "29 Jul",
     logoBg: "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)",
     logoText: "MH",
   },
@@ -37,31 +37,31 @@ const ipoList = [
     ticker: "JUNIPER",
     category: "Mainboard",
     closingDate: "03 Aug",
+    openDate: "01 Aug",
     isLastDay: false,
-    subscription: "--",
+    subscription: null,
     status: "Pre-apply",
-    priceRange: "₹210 - ₹225",
+    priceRange: "₹210 – ₹225",
     minInv: "₹14,625",
     lotSize: 65,
     issueSize: "₹2,800 Cr",
-    openDate: "01 Aug",
     logoBg: "linear-gradient(135deg, #059669 0%, #047857 100%)",
     logoText: "JG",
   },
   {
     id: 3,
     name: "Silverstrom Parks & Resorts",
-    ticker: "SILVERSTORM",
+    ticker: "SILVERSTROM",
     category: "SME",
     closingDate: "28 Jul",
+    openDate: "26 Jul",
     isLastDay: true,
-    subscription: "0.96x",
+    subscription: 0.96,
     status: "Apply",
-    priceRange: "₹120 - ₹128",
+    priceRange: "₹120 – ₹128",
     minInv: "₹1,28,000",
     lotSize: 1000,
     issueSize: "₹28.4 Cr",
-    openDate: "26 Jul",
     logoBg: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
     logoText: "SS",
   },
@@ -71,14 +71,14 @@ const ipoList = [
     ticker: "ADVANCE",
     category: "SME",
     closingDate: "29 Jul",
+    openDate: "27 Jul",
     isLastDay: false,
-    subscription: "--",
+    subscription: null,
     status: "Apply",
-    priceRange: "₹85 - ₹92",
+    priceRange: "₹85 – ₹92",
     minInv: "₹1,10,400",
     lotSize: 1200,
     issueSize: "₹16.2 Cr",
-    openDate: "27 Jul",
     logoBg: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
     logoText: "AT",
   },
@@ -88,15 +88,15 @@ const ipoList = [
     ticker: "PROPSHOP",
     category: "SME",
     closingDate: "29 Jul",
+    openDate: "27 Jul",
     isLastDay: false,
-    subscription: "0.03x",
+    subscription: 0.03,
     status: "Apply",
-    priceRange: "₹55 - ₹60",
+    priceRange: "₹55 – ₹60",
     minInv: "₹1,20,000",
     lotSize: 2000,
     issueSize: "₹14.0 Cr",
-    openDate: "27 Jul",
-    logoBg: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+    logoBg: "linear-gradient(135deg, #334155 0%, #1e293b 100%)",
     logoText: "PE",
   },
   {
@@ -105,14 +105,14 @@ const ipoList = [
     ticker: "POOJAA",
     category: "SME",
     closingDate: "30 Jul",
+    openDate: "28 Jul",
     isLastDay: false,
-    subscription: "--",
+    subscription: null,
     status: "Pre-apply",
-    priceRange: "₹140 - ₹150",
+    priceRange: "₹140 – ₹150",
     minInv: "₹1,20,000",
     lotSize: 800,
     issueSize: "₹22.5 Cr",
-    openDate: "28 Jul",
     logoBg: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)",
     logoText: "PP",
   },
@@ -123,6 +123,7 @@ const IpoDashboard = () => {
   const [typeFilter, setTypeFilter] = useState("All");
   const [selectedIpo, setSelectedIpo] = useState(null);
   const [upiId, setUpiId] = useState("");
+  const [lots, setLots] = useState(1);
   const [appliedSuccess, setAppliedSuccess] = useState(false);
 
   const filteredIpos = ipoList.filter((ipo) => {
@@ -138,94 +139,203 @@ const IpoDashboard = () => {
       setAppliedSuccess(false);
       setSelectedIpo(null);
       setUpiId("");
-    }, 4000);
+      setLots(1);
+    }, 4500);
   };
 
+  const handleSelectIpo = (ipo) => {
+    setSelectedIpo(ipo);
+    setAppliedSuccess(false);
+    setUpiId("");
+    setLots(1);
+  };
+
+  const tabFilters = ["Open", "Closed", "Upcoming", "Applied"];
+
+  /* Derived investment amount from lot stepper */
+  const investmentAmount = selectedIpo
+    ? `₹${(
+        parseInt(selectedIpo.minInv.replace(/[^0-9]/g, "")) * lots
+      ).toLocaleString("en-IN")}`
+    : "";
+
+// Helper function to render company logos matching target design
+const renderCompanyLogo = (id) => {
+  switch (id) {
+    case 1:
+      // Manipal Health
+      return (
+        <div className="ipodash-target-logo-card">
+          <svg viewBox="0 0 120 50" width="100%" height="100%">
+            <path d="M 22 12 Q 26 6 30 12 L 30 24 Q 26 30 22 24 Z" fill="#e05638" />
+            <circle cx="26" cy="18" r="3.5" fill="#ffffff" />
+            <path d="M 16 25 C 20 21, 32 21, 36 25 L 33 27 C 30 24, 22 24, 19 27 Z" fill="#f2994a" />
+            <text x="42" y="23" fontSize="12" fontWeight="800" fill="#333333" fontFamily="sans-serif">Manipal</text>
+            <text x="42" y="33" fontSize="7.5" fontWeight="600" fill="#e05638" fontFamily="sans-serif">Hospitals</text>
+          </svg>
+        </div>
+      );
+    case 2:
+      // Juniper Green Energy
+      return (
+        <div className="ipodash-target-logo-card">
+          <svg viewBox="0 0 120 50" width="100%" height="100%">
+            <path d="M 12 18 C 16 10, 24 10, 28 18 C 24 26, 16 26, 12 18 Z" fill="#27ae60" />
+            <path d="M 20 22 C 24 14, 32 14, 36 22 C 32 30, 24 30, 20 22 Z" fill="#2d9cdb" opacity="0.85" />
+            <text x="40" y="24" fontSize="12" fontWeight="900" fill="#1b4d3e" fontFamily="sans-serif">JUNIPER</text>
+            <text x="40" y="33" fontSize="7" fontWeight="700" fill="#27ae60" fontFamily="sans-serif">Green Energy</text>
+          </svg>
+        </div>
+      );
+    case 3:
+      // Silverstrom Parks & Resorts
+      return (
+        <div className="ipodash-target-logo-card">
+          <svg viewBox="0 0 120 50" width="100%" height="100%">
+            <circle cx="20" cy="20" r="11" fill="#eb5757" />
+            <path d="M 14 25 L 26 25 L 20 12 Z" fill="#f2c94c" />
+            <circle cx="27" cy="16" r="5.5" fill="#2f80ed" />
+            <text x="40" y="21" fontSize="10" fontWeight="900" fill="#2f80ed" fontFamily="sans-serif">SILVER</text>
+            <text x="40" y="31" fontSize="10" fontWeight="900" fill="#eb5757" fontFamily="sans-serif">STROM</text>
+          </svg>
+        </div>
+      );
+    case 4:
+      // Advance Technoforge
+      return (
+        <div className="ipodash-target-logo-card">
+          <svg viewBox="0 0 120 50" width="100%" height="100%">
+            <circle cx="22" cy="25" r="11" fill="none" stroke="#2b4c7e" strokeWidth="2.5" />
+            <path d="M 16 25 L 28 25 M 22 19 L 22 31" stroke="#2b4c7e" strokeWidth="2" />
+            <text x="38" y="29" fontSize="13" fontWeight="800" fill="#2b4c7e" fontFamily="sans-serif">Advance</text>
+          </svg>
+        </div>
+      );
+    case 5:
+      // Propshop Events & Exhibitions (Black box logo)
+      return (
+        <div className="ipodash-target-logo-card dark">
+          <svg viewBox="0 0 120 50" width="100%" height="100%">
+            <rect width="120" height="50" fill="#0c0d11" rx="6" />
+            <text x="14" y="29" fontSize="13.5" fontWeight="900" fill="#e63946" letterSpacing="0.5" fontFamily="sans-serif">Propshop</text>
+          </svg>
+        </div>
+      );
+    case 6:
+      // Poojaa Precision Engineering
+      return (
+        <div className="ipodash-target-logo-card">
+          <svg viewBox="0 0 120 50" width="100%" height="100%">
+            <circle cx="22" cy="25" r="12" fill="none" stroke="#1d4ed8" strokeWidth="1.8" strokeDasharray="3 2" />
+            <text x="16" y="28" fontSize="8.5" fontWeight="900" fill="#1d4ed8" fontFamily="sans-serif">PPE</text>
+            <text x="38" y="24" fontSize="10.5" fontWeight="800" fill="#1d4ed8" fontFamily="sans-serif">POOJAA</text>
+            <text x="38" y="33" fontSize="6.5" fontWeight="600" fill="#64748b" fontFamily="sans-serif">PRECISION</text>
+          </svg>
+        </div>
+      );
+    default:
+      return null;
+  }
+};
+
   return (
-    <div className="ipo-page-layout">
+    <div className="ipodash-page-layout">
       <Sidebar activeTab="Explore" />
 
-      <div className="ipo-page-body">
+      <div className="ipodash-page-body">
         <ExactMarketHeader activeTab="Stocks" />
 
-        <main className="ipo-page-main">
-          {/* Page Title */}
-          <h1 className="ipo-main-title">IPO Dashboard</h1>
+        <main className="ipodash-page-main">
+          {/* ── CLEAN MINIMAL PAGE HEADER ── */}
+          <div className="ipodash-minimal-header">
+            <div className="ipodash-title-block">
+              <h1 className="ipodash-clean-title">IPO Dashboard</h1>
+              <p className="ipodash-clean-subtitle">
+                Discover, track & apply for public offerings
+              </p>
+            </div>
 
-          {/* Filter Pills */}
-          <div className="ipo-filter-pills-row">
-            {["Open", "Closed", "Upcoming", "Applied"].map((tab) => (
-              <button
-                key={tab}
-                className={`ipo-pill-btn ${activeFilter === tab ? "active" : ""}`}
-                onClick={() => setActiveFilter(tab)}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
+            <div className="ipodash-filter-controls-group">
+              {/* Status Filter Pills */}
+              <div className="ipodash-clean-tabs-container">
+                {tabFilters.map((tab) => (
+                  <button
+                    key={tab}
+                    className={`ipodash-clean-tab-btn ${activeFilter === tab ? "active" : ""}`}
+                    onClick={() => setActiveFilter(tab)}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
 
-          {/* Sub-filter Dropdown */}
-          <div className="ipo-type-filter-row">
-            <span className="type-label">IPO type:</span>
-            <div className="type-dropdown-box">
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-              >
-                <option value="All">All</option>
-                <option value="Mainboard">Mainboard</option>
-                <option value="SME">SME</option>
-              </select>
-              <ChevronDown size={14} className="dropdown-arrow" />
+              {/* Type Dropdown */}
+              <div className="ipodash-type-dropdown-box">
+                <span className="ipodash-type-label">Type:</span>
+                <select
+                  value={typeFilter}
+                  onChange={(e) => setTypeFilter(e.target.value)}
+                >
+                  <option value="All">All</option>
+                  <option value="Mainboard">Mainboard</option>
+                  <option value="SME">SME</option>
+                </select>
+                <ChevronDown size={14} className="ipodash-dropdown-arrow" />
+              </div>
             </div>
           </div>
 
-          {/* ═══ MAIN 2-COLUMN SPLIT GRID ═══ */}
-          <div className="ipo-grid-split">
-            {/* Left Column: IPO Table */}
-            <div className="ipo-table-card">
-              <div className="ipo-table-header">
-                <span className="col-company">Company</span>
-                <span className="col-date">Closing date</span>
-                <span className="col-sub">Overall subscription</span>
-                <span className="col-action">Action</span>
+          {/* ── MAIN 2-COLUMN GRID ── */}
+          <div className="ipodash-grid-split">
+            {/* Left: Table */}
+            <div className="ipodash-table-card">
+              <div className="ipodash-table-header">
+                <div className="ipodash-col-company">Company</div>
+                <div className="ipodash-col-date">Closing date</div>
+                <div className="ipodash-col-sub">Overall subscription</div>
+                <div className="ipodash-col-action"></div>
               </div>
 
-              <div className="ipo-table-body">
+              <div className="ipodash-table-body">
                 {filteredIpos.map((ipo) => (
                   <div
-                    className={`ipo-row-item ${selectedIpo?.id === ipo.id ? "selected" : ""}`}
                     key={ipo.id}
-                    onClick={() => setSelectedIpo(ipo)}
+                    className={`ipodash-row-item ${selectedIpo?.id === ipo.id ? "selected" : ""}`}
+                    onClick={() => handleSelectIpo(ipo)}
                   >
-                    {/* Col 1: Logo & Company Name */}
-                    <div className="col-company info">
-                      <div className="ipo-logo-avatar" style={{ background: ipo.logoBg }}>
-                        {ipo.logoText}
-                      </div>
-                      <div>
-                        {ipo.category === "SME" && <span className="sme-badge">SME</span>}
-                        <span className="ipo-company-name">{ipo.name}</span>
+                    {/* Logo + Company Title & SME Tag */}
+                    <div className="ipodash-col-company">
+                      {renderCompanyLogo(ipo.id)}
+                      <div className="ipodash-company-text-group">
+                        {ipo.category === "SME" && (
+                          <span className="ipodash-sme-text">SME</span>
+                        )}
+                        <span className="ipodash-company-title-target">{ipo.name}</span>
                       </div>
                     </div>
 
-                    {/* Col 2: Closing Date */}
-                    <div className="col-date val">
-                      <span>{ipo.closingDate}</span>
-                      {ipo.isLastDay && <span className="last-day-tag">Last day</span>}
+                    {/* Closing Date */}
+                    <div className="ipodash-col-date">
+                      <span className="ipodash-date-val">{ipo.closingDate}</span>
+                      {ipo.isLastDay && (
+                        <span className="ipodash-last-day-pill">Last day</span>
+                      )}
                     </div>
 
-                    {/* Col 3: Overall Subscription */}
-                    <div className="col-sub val">{ipo.subscription}</div>
+                    {/* Overall Subscription */}
+                    <div className="ipodash-col-sub">
+                      <span className="ipodash-sub-text">
+                        {ipo.subscription != null ? `${ipo.subscription}x` : "--"}
+                      </span>
+                    </div>
 
-                    {/* Col 4: Action Button */}
-                    <div className="col-action">
+                    {/* Action Button */}
+                    <div className="ipodash-col-action">
                       <button
-                        className={`ipo-action-btn ${ipo.status === "Pre-apply" ? "pre-apply" : "apply"}`}
+                        className="ipodash-target-btn"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setSelectedIpo(ipo);
+                          handleSelectIpo(ipo);
                         }}
                       >
                         {ipo.status}
@@ -236,83 +346,124 @@ const IpoDashboard = () => {
               </div>
             </div>
 
-            {/* Right Column: Selected IPO Details / Application Drawer */}
-            <div className="ipo-details-card">
+            {/* Right: Details / Application Drawer */}
+            <div className="ipodash-details-card">
               {selectedIpo ? (
-                <div className="ipo-apply-ticket-body">
-                  <div className="ticket-header">
-                    <div className="ticket-logo" style={{ background: selectedIpo.logoBg }}>
-                      {selectedIpo.logoText}
+                <div className="ipodash-apply-ticket-body">
+                  {/* Ticket Header */}
+                  <div className="ipodash-ticket-header">
+                    <div className="ipodash-ticket-logo-wrapper">
+                      {renderCompanyLogo(selectedIpo.id)}
                     </div>
+                    <div className="ipodash-ticket-info">
+                      <div className="ipodash-ticket-title-row">
+                        <h3 className="ipodash-ticket-title">{selectedIpo.name}</h3>
+                        {selectedIpo.category === "SME" ? (
+                          <span className="ipodash-badge sme">SME</span>
+                        ) : (
+                          <span className="ipodash-badge mainboard">Mainboard</span>
+                        )}
+                      </div>
+                      <div className="ipodash-ticket-sub">
+                        <span className="ipodash-live-dot" />
+                        Bidding Window Open
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Spec Grid */}
+                  <div className="ipodash-specs-grid">
+                    <div className="ipodash-spec-box">
+                      <span className="ipodash-spec-label">Price Band</span>
+                      <span className="ipodash-spec-val">{selectedIpo.priceRange}</span>
+                    </div>
+                    <div className="ipodash-spec-box">
+                      <span className="ipodash-spec-label">Min Investment</span>
+                      <span className="ipodash-spec-val">{selectedIpo.minInv}</span>
+                    </div>
+                    <div className="ipodash-spec-box">
+                      <span className="ipodash-spec-label">Lot Size</span>
+                      <span className="ipodash-spec-val">
+                        {selectedIpo.lotSize} shares
+                      </span>
+                    </div>
+                    <div className="ipodash-spec-box">
+                      <span className="ipodash-spec-label">Issue Size</span>
+                      <span className="ipodash-spec-val">{selectedIpo.issueSize}</span>
+                    </div>
+                  </div>
+
+                  {/* Lot Stepper */}
+                  <div className="ipodash-lot-stepper-row">
                     <div>
-                      {selectedIpo.category === "SME" && <span className="sme-badge">SME</span>}
-                      <h3 className="ticket-title">{selectedIpo.name}</h3>
-                      <span className="ticket-sub">Bidding Window Open</span>
+                      <div className="ipodash-lot-label">Number of Lots</div>
+                      <div className="ipodash-lot-total">{investmentAmount} total</div>
+                    </div>
+                    <div className="ipodash-lot-controls">
+                      <button
+                        type="button"
+                        className="ipodash-lot-btn"
+                        onClick={() => setLots((l) => Math.max(1, l - 1))}
+                      >
+                        <Minus size={14} />
+                      </button>
+                      <span className="ipodash-lot-count">{lots}</span>
+                      <button
+                        type="button"
+                        className="ipodash-lot-btn"
+                        onClick={() => setLots((l) => l + 1)}
+                      >
+                        <Plus size={14} />
+                      </button>
                     </div>
                   </div>
 
-                  <div className="ticket-specs-grid">
-                    <div className="spec-box">
-                      <span className="spec-label">Issue Price</span>
-                      <span className="spec-val">{selectedIpo.priceRange}</span>
-                    </div>
-                    <div className="spec-box">
-                      <span className="spec-label">Min Investment</span>
-                      <span className="spec-val">{selectedIpo.minInv}</span>
-                    </div>
-                    <div className="spec-box">
-                      <span className="spec-label">Lot Quantity</span>
-                      <span className="spec-val">{selectedIpo.lotSize} shares</span>
-                    </div>
-                    <div className="spec-box">
-                      <span className="spec-label">Issue Size</span>
-                      <span className="spec-val">{selectedIpo.issueSize}</span>
-                    </div>
-                  </div>
-
+                  {/* UPI Form / Success */}
                   {appliedSuccess ? (
-                    <div className="applied-success-box">
-                      <CheckCircle2 size={36} color="#00C28E" />
+                    <div className="ipodash-applied-success-box">
+                      <CheckCircle2 size={44} color="#00c28e" />
                       <h4>Application Submitted!</h4>
                       <p>
-                        UPI mandate request has been sent to <strong>{upiId}</strong>.
-                        Please approve before 5:00 PM.
+                        UPI mandate sent to <strong>{upiId}</strong>. Please
+                        approve before <strong>5:00 PM</strong>.
                       </p>
                     </div>
                   ) : (
-                    <form onSubmit={handleApplySubmit} className="ticket-form">
-                      <div className="form-group">
-                        <label>Enter UPI ID for Mandate</label>
+                    <form
+                      onSubmit={handleApplySubmit}
+                      className="ipodash-ticket-form"
+                    >
+                      <div className="ipodash-form-group">
+                        <label>UPI ID for Mandate</label>
                         <input
                           type="text"
-                          placeholder="e.g. mobileNumber@upi / username@okhdfcbank"
+                          placeholder="mobilenumber@upi / name@okhdfcbank"
                           value={upiId}
                           onChange={(e) => setUpiId(e.target.value)}
                           required
                         />
+                        <span className="ipodash-upi-hint">
+                          A mandate request will be sent to your UPI app for approval
+                        </span>
                       </div>
 
-                      <button type="submit" className="ticket-submit-btn">
-                        Submit {selectedIpo.status === "Pre-apply" ? "Pre-Application" : "IPO Application"}
+                      <button type="submit" className="ipodash-ticket-submit-btn">
+                        {selectedIpo.status === "Pre-apply"
+                          ? "Submit Pre-Application"
+                          : "Apply for IPO"}
                       </button>
                     </form>
                   )}
                 </div>
               ) : (
-                /* Empty Placeholder State matching reference screenshot */
-                <div className="ipo-empty-state">
-                  <div className="placeholder-illus-box">
-                    <div className="illus-row-top" />
-                    <div className="illus-row-mid" />
-                    <div className="illus-row-bot" />
-                    <div className="illus-pointer-arrow">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="#60A5FA">
-                        <path d="M3 3L10.07 19.97L12.58 12.58L19.97 10.07L3 3Z" />
-                      </svg>
-                    </div>
-                  </div>
-                  <p className="empty-state-text">
-                    Select an IPO to view details or click on "Apply" to apply for IPO
+                /* Empty Placeholder */
+                <div className="ipodash-empty-state">
+                  <div className="ipodash-empty-illus">📋</div>
+                  <h4 className="ipodash-empty-title">Select an IPO</h4>
+                  <p className="ipodash-empty-text">
+                    Click on any company row or the{" "}
+                    <strong>Apply / Pre-apply</strong> button to view details
+                    and place your bid.
                   </p>
                 </div>
               )}
@@ -325,3 +476,4 @@ const IpoDashboard = () => {
 };
 
 export default IpoDashboard;
+

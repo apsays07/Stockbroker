@@ -1,17 +1,78 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/clerk-react";
+import useMarketData from "../hooks/useMarketData";
 import "./ExactMarketHeader.css";
 
 const ExactMarketHeader = ({ activeTab = "Stocks", onSelectIndex }) => {
   const navigate = useNavigate();
   const [currentTab, setCurrentTab] = useState(activeTab);
+  const { prices } = useMarketData();
 
   const handleTabClick = (tab) => {
     setCurrentTab(tab);
     if (tab === "Stocks") navigate("/dashboard");
     else if (tab === "F&O") navigate("/Futureandoption");
     else if (tab === "Mutual Funds") navigate("/mutual-funds");
+  };
+
+  const renderIndexBlock = (label, priceKey, fallbackBase) => {
+    const p = prices[priceKey];
+    const ltp = p?.ltp ?? fallbackBase;
+    const change = p?.change ?? 0;
+    const pct = p?.pct ?? 0;
+    const isUp = change >= 0;
+
+    const formattedLtp = ltp.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const formattedChange = (isUp ? "+" : "") + Math.abs(change).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const formattedPct = (isUp ? "+" : "") + pct.toFixed(2) + "%";
+
+    return (
+      <div
+        className="exact-index-item"
+        key={priceKey}
+        style={{ cursor: "pointer" }}
+        onClick={() => onSelectIndex?.({ name: label, val: ltp, change, changePercent: pct })}
+      >
+        <div className="exact-index-top">
+          <span className="exact-index-label">{label}</span>
+        </div>
+        <div className="exact-index-bottom">
+          <span className="exact-index-price">{formattedLtp}</span>
+          <div className={`exact-index-change-col ${isUp ? "green" : "red"}`}>
+            <span className="exact-pct-badge">{formattedPct}</span>
+            <span className="exact-abs-val">{formattedChange}</span>
+          </div>
+          <div className="exact-sparkline-wrap">
+            <svg width="85" height="34" viewBox="0 0 85 34">
+              <defs>
+                <linearGradient id={`grad-${priceKey}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={isUp ? "#00C28E" : "#EB5757"} stopOpacity="0.3" />
+                  <stop offset="100%" stopColor={isUp ? "#00C28E" : "#EB5757"} stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
+              <path
+                d={isUp ? "M 0,26 C 15,24 25,20 35,16 C 45,18 55,10 65,8 C 75,9 80,4 85,3 L 85,34 L 0,34 Z" : "M 0,4 C 15,7 25,12 38,18 C 50,14 62,22 72,25 C 78,24 82,28 85,30 L 85,34 L 0,34 Z"}
+                fill={`url(#grad-${priceKey})`}
+              />
+              <path
+                d={isUp ? "M 0,26 C 15,24 25,20 35,16 C 45,18 55,10 65,8 C 75,9 80,4 85,3" : "M 0,4 C 15,7 25,12 38,18 C 50,14 62,22 72,25 C 78,24 82,28 85,30"}
+                fill="none"
+                stroke={isUp ? "#00C28E" : "#EB5757"}
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -78,158 +139,20 @@ const ExactMarketHeader = ({ activeTab = "Stocks", onSelectIndex }) => {
       {/* ===== MARKET INDICES CARD BAR ===== */}
       <div className="exact-indices-card">
         <div className="exact-indices-flex">
-          {/* Index 1: NIFTY 50 */}
-          <div className="exact-index-item">
-            <div className="exact-index-top">
-              <span className="exact-index-label">NIFTY 50</span>
-            </div>
-            <div className="exact-index-bottom">
-              <span className="exact-index-price">23,502.05</span>
-              <div className="exact-index-change-col green">
-                <span className="exact-pct-badge">+0.61%</span>
-                <span className="exact-abs-val">+142.50</span>
-              </div>
-              <div className="exact-sparkline-wrap">
-                <svg width="85" height="34" viewBox="0 0 85 34">
-                  <defs>
-                    <linearGradient id="grad-green-nifty" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#00C28E" stopOpacity="0.3" />
-                      <stop offset="100%" stopColor="#00C28E" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 0,26 C 15,24 25,20 35,16 C 45,18 55,10 65,8 C 75,9 80,4 85,3 L 85,34 L 0,34 Z"
-                    fill="url(#grad-green-nifty)"
-                  />
-                  <path
-                    d="M 0,26 C 15,24 25,20 35,16 C 45,18 55,10 65,8 C 75,9 80,4 85,3"
-                    fill="none"
-                    stroke="#00C28E"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-            </div>
-          </div>
-
+          {renderIndexBlock("NIFTY 50", "NIFTY50", 24225.50)}
           <div className="exact-divider" />
-
-          {/* Index 2: SENSEX */}
-          <div className="exact-index-item">
-            <div className="exact-index-top">
-              <span className="exact-index-label">SENSEX</span>
-            </div>
-            <div className="exact-index-bottom">
-              <span className="exact-index-price">77,232.12</span>
-              <div className="exact-index-change-col green">
-                <span className="exact-pct-badge">+0.64%</span>
-                <span className="exact-abs-val">+490.80</span>
-              </div>
-              <div className="exact-sparkline-wrap">
-                <svg width="85" height="34" viewBox="0 0 85 34">
-                  <defs>
-                    <linearGradient id="grad-green-sensex" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#00C28E" stopOpacity="0.3" />
-                      <stop offset="100%" stopColor="#00C28E" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 0,25 C 15,22 28,26 40,15 C 52,18 64,8 75,6 C 80,7 82,4 85,3 L 85,34 L 0,34 Z"
-                    fill="url(#grad-green-sensex)"
-                  />
-                  <path
-                    d="M 0,25 C 15,22 28,26 40,15 C 52,18 64,8 75,6 C 80,7 82,4 85,3"
-                    fill="none"
-                    stroke="#00C28E"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-            </div>
-          </div>
-
+          {renderIndexBlock("SENSEX", "SENSEX", 77772.18)}
           <div className="exact-divider" />
-
-          {/* Index 3: NIFTY BANK */}
-          <div className="exact-index-item">
-            <div className="exact-index-top">
-              <span className="exact-index-label">NIFTY BANK</span>
-            </div>
-            <div className="exact-index-bottom">
-              <span className="exact-index-price">51,647.23</span>
-              <div className="exact-index-change-col red">
-                <span className="exact-pct-badge">-0.23%</span>
-                <span className="exact-abs-val">-120.40</span>
-              </div>
-              <div className="exact-sparkline-wrap">
-                <svg width="85" height="34" viewBox="0 0 85 34">
-                  <defs>
-                    <linearGradient id="grad-red-bank" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#EB5757" stopOpacity="0.3" />
-                      <stop offset="100%" stopColor="#EB5757" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 0,4 C 15,7 25,12 38,18 C 50,14 62,22 72,25 C 78,24 82,28 85,30 L 85,34 L 0,34 Z"
-                    fill="url(#grad-red-bank)"
-                  />
-                  <path
-                    d="M 0,4 C 15,7 25,12 38,18 C 50,14 62,22 72,25 C 78,24 82,28 85,30"
-                    fill="none"
-                    stroke="#EB5757"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-            </div>
-          </div>
-
+          {renderIndexBlock("NIFTY BANK", "BANKNIFTY", 51647.23)}
           <div className="exact-divider" />
-
-          {/* Index 4: INDIA VIX */}
-          <div className="exact-index-item">
-            <div className="exact-index-top">
-              <span className="exact-index-label">INDIA VIX</span>
-            </div>
-            <div className="exact-index-bottom">
-              <span className="exact-index-price">13.52</span>
-              <div className="exact-index-change-col red">
-                <span className="exact-pct-badge">-1.10%</span>
-                <span className="exact-abs-val">-0.15</span>
-              </div>
-              <div className="exact-sparkline-wrap">
-                <svg width="85" height="34" viewBox="0 0 85 34">
-                  <defs>
-                    <linearGradient id="grad-red-vix" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#EB5757" stopOpacity="0.3" />
-                      <stop offset="100%" stopColor="#EB5757" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 0,6 C 15,4 28,15 C 40,12 55,20 C 65,24 75,22 85,28 L 85,34 L 0,34 Z"
-                    fill="url(#grad-red-vix)"
-                  />
-                  <path
-                    d="M 0,6 C 15,4 28,15 C 40,12 55,20 C 65,24 75,22 85,28"
-                    fill="none"
-                    stroke="#EB5757"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-            </div>
-          </div>
+          {renderIndexBlock("FINNIFTY", "FINNIFTY", 26705.80)}
 
           <div className="exact-divider" />
 
           {/* Far Right: Market Status */}
           <div className="exact-market-status">
             <span className="exact-market-text">Market is</span>
-            <span className="exact-status-badge open">Open</span>
+            <span className="exact-status-badge open">Live</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m6 9 6 6 6-6" />
             </svg>

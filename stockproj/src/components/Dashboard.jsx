@@ -10,7 +10,6 @@ import StocksInNewsSection from "./StocksInNewsSection";
 import TradingScreensSection from "./TradingScreensSection";
 import InvestmentToolsSection from "./InvestmentToolsSection";
 import CorporateActionsSection from "./CorporateActionsSection";
-import RecentIposSection from "./RecentIposSection";
 import StockDetailsView from "./StockDetailsView";
 import IndexOptionsView from "./IndexOptionsView";
 import {
@@ -262,9 +261,6 @@ function Dashboard() {
 
               {/* SECTION 3: Top Movers Today Table */}
               <TopMoversTable />
-
-              {/* SECTION 4: Recently Listed IPOs */}
-              <RecentIposSection />
 
               {/* SECTION 5: Investment Products & Tools */}
               <InvestmentToolsSection />
