@@ -1,0 +1,140 @@
+/* Ultra-Premium Trading Screens Section CSS */
+.trading-screens-container {
+  margin-bottom: 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.trading-screens-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin: 0 0 18px 0;
+  letter-spacing: -0.3px;
+}
+
+.trading-screens-card {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+  display: flex;
+  flex-direction: column;
+}
+
+.trading-screen-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.trading-screen-row:last-child {
+  border-bottom: none;
+}
+
+.trading-screen-row:hover {
+  background-color: #f8fafc;
+  transform: translateX(4px);
+}
+
+.ts-row-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ts-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 12px;
+  border-radius: 12px;
+}
+
+.ts-badge.bullish {
+  background-color: #e6f9f3;
+  color: #00c28e;
+}
+
+.ts-badge.bearish {
+  background-color: #fef2f2;
+  color: #eb5757;
+}
+
+.ts-row-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+.ts-row-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ts-diagram-box {
+  background: #f8fafc;
+  border: 1px solid #eef2f6;
+  border-radius: 12px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s ease;
+}
+
+.trading-screen-row:hover .ts-diagram-box {
+  border-color: #00c28e;
+}
+
+.ts-hover-arrow {
+  color: #94a3b8;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: all 0.2s ease;
+}
+
+.trading-screen-row:hover .ts-hover-arrow {
+  opacity: 1;
+  transform: translateX(0);
+  color: #00c28e;
+}
+
+/* Footer Link Bar */
+.trading-screens-footer {
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  border-top: 1px solid #f1f5f9;
+}
+
+.screener-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #00c28e;
+  background-color: #f8fafc;
+  border: 1px solid #eef2f6;
+  padding: 8px 20px;
+  border-radius: 20px;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.screener-pill-link:hover {
+  background-color: #e6f9f3;
+  border-color: #00c28e;
+  color: #00c28e;
+}

@@ -1,0 +1,149 @@
+/* Stocks in News Section CSS */
+.stocks-in-news-container {
+  margin-bottom: 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.news-section-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin: 0 0 18px 0;
+  letter-spacing: -0.3px;
+}
+
+.news-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 768px) {
+  .news-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.news-card-item {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.news-card-item:hover {
+  transform: translateY(-2px);
+  border-color: #00c28e;
+  box-shadow: 0 4px 14px rgba(0, 194, 142, 0.08);
+}
+
+.news-card-top {
+  margin-bottom: 14px;
+}
+
+.news-logo-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #eef2f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.capri-logo-text {
+  font-size: 8px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
+
+.icici-logo-symbol {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #c2410c;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: italic;
+}
+
+.kalpataru-logo-bg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.news-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.news-company-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.15px;
+}
+
+.news-chg-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: #00c28e;
+  font-feature-settings: "tnum" 1;
+}
+
+.news-quote-box {
+  border-left: 2px solid #e2e8f0;
+  padding-left: 12px;
+  margin-bottom: 14px;
+}
+
+.news-summary-text {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #64748b;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-time-footer {
+  font-size: 12px;
+  font-weight: 500;
+  color: #94a3b8;
+  margin-top: auto;
+}
+
+.see-more-news-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #00c28e;
+  text-decoration: none;
+  margin-top: 4px;
+  transition: color 0.15s ease;
+}
+
+.see-more-news-link:hover {
+  color: #009e73;
+}

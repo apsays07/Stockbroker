@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "./Mutualfund.css";
 import Navbar from "./Navbar";
+import MtfPromoSection from "./MtfPromoSection";
 
 // hero image on the right side
 import mfPhones from "../assets/mf1.png";
@@ -992,6 +993,9 @@ function Mutualfund() {
             )}
           </div>
         </section>
+
+        {/* 5.5. Pay Later with MTF Promo Section */}
+        <MtfPromoSection />
 
         {/* 6. CTA banner */}
         <section className="mf-section mf-cta mf-animate">

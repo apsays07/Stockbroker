@@ -1,0 +1,94 @@
+.indices-top-bar {
+  width: 100%;
+  height: 38px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  font-family: 'Poppins', sans-serif;
+  box-sizing: border-box;
+  padding: 0 40px;
+}
+
+.indices-top-bar-container {
+  width: 100%;
+  max-width: 1800px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.indices-top-bar-list {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.indices-top-bar-list::-webkit-scrollbar {
+  display: none;
+}
+
+.top-bar-index-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.top-bar-index-name {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.top-bar-index-value {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.top-bar-index-change {
+  font-weight: 600;
+}
+
+.top-bar-index-change.up {
+  color: #00b386;
+}
+
+.top-bar-index-change.down {
+  color: #ef4444;
+}
+
+.indices-top-bar-right {
+  display: flex;
+  align-items: center;
+  margin-left: 16px;
+}
+
+.globe-icon-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.globe-icon-button:hover {
+  background-color: #f1f5f9;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+
+.tmt-globe-icon {
+  display: block;
+}

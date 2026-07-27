@@ -1,0 +1,170 @@
+/* src/components/portfolio/PortfolioHero.css — Ultra-Premium Neon Glowing Chart */
+
+.po-hero-card {
+  background-color: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.po-hero-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.po-hero-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.po-hero-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+.po-info-icon {
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.po-hero-filters {
+  display: flex;
+  align-items: center;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.po-hero-filter-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.po-hero-filter-btn.active {
+  background-color: #ffffff;
+  color: #00c28e;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.po-hero-val-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.po-hero-val-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.po-hero-val-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.po-hero-amount {
+  font-size: 28px;
+  font-weight: 600;
+  color: #0f172a;
+  letter-spacing: -0.4px;
+  font-feature-settings: "tnum" 1;
+}
+
+.po-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-feature-settings: "tnum" 1;
+}
+
+.po-hero-badge.green {
+  background-color: #e6f9f3;
+  color: #00c28e;
+}
+
+.po-time-dropdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.po-hero-chart {
+  width: 100%;
+  height: 210px;
+  margin-top: 12px;
+}
+
+/* Glassmorphism Floating Tooltip */
+.po-tooltip-glass {
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.po-tooltip-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.po-tooltip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #00c28e;
+  box-shadow: 0 0 8px #00c28e;
+}
+
+.po-tooltip-date {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.po-tooltip-val {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.2px;
+}

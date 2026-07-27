@@ -1,0 +1,265 @@
+/* Top Movers Table CSS */
+.top-movers-section {
+  margin-bottom: 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.movers-section-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin: 0 0 16px 0;
+  letter-spacing: -0.3px;
+}
+
+/* Filter Chips Row */
+.movers-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.movers-filter-chip {
+  border: 1.5px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 24px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.movers-filter-chip:hover {
+  border-color: #94a3b8;
+}
+
+.movers-filter-chip.active {
+  border-color: #475569;
+  color: #0f172a;
+  background-color: #f8fafc;
+}
+
+.movers-dropdown-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 24px;
+  cursor: pointer;
+}
+
+/* Table Card Container */
+.movers-table-card {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+}
+
+.movers-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px dashed #e2e8f0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.col-company {
+  width: 32%;
+}
+
+.col-chart {
+  width: 22%;
+  text-align: center;
+}
+
+.col-price {
+  width: 26%;
+  text-align: right;
+}
+
+.col-volume {
+  width: 20%;
+  text-align: right;
+}
+
+/* Table Body Rows */
+.movers-table-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.movers-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background-color 0.15s ease;
+}
+
+.movers-row:last-child {
+  border-bottom: none;
+}
+
+.movers-row:hover {
+  background-color: #f8fafc;
+}
+
+.col-company-info {
+  width: 32%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mover-logo-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #eef2f6;
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.indigo-logo-bg {
+  width: 100%;
+  height: 100%;
+  background-color: #0000a0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lodha-text {
+  font-size: 8px;
+  font-weight: 800;
+  color: #b45309;
+  letter-spacing: 0.5px;
+}
+
+.infosys-logo-bg {
+  width: 100%;
+  height: 100%;
+  background-color: #0076c8;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bajaj-logo-bg {
+  width: 100%;
+  height: 100%;
+  background-color: #0066b2;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.generic-logo-bg {
+  width: 100%;
+  height: 100%;
+  background-color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mover-company-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #0f172a;
+  letter-spacing: -0.15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.col-chart-box {
+  width: 22%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.col-price-box {
+  width: 26%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.mover-price-main {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #0f172a;
+  font-feature-settings: "tnum" 1;
+}
+
+.mover-price-chg {
+  font-size: 13px;
+  font-weight: 500;
+  font-feature-settings: "tnum" 1;
+}
+
+.mover-price-chg.green {
+  color: #00c28e;
+}
+
+.mover-price-chg.red {
+  color: #eb5757;
+}
+
+.col-volume-val {
+  width: 20%;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Bottom See More Link */
+.movers-see-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #00c28e;
+  text-decoration: none;
+  margin-top: 14px;
+  transition: color 0.15s ease;
+}
+
+.movers-see-more-link:hover {
+  color: #009e73;
+}

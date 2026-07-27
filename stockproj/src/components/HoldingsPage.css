@@ -1,0 +1,300 @@
+/* Holdings Page CSS — Exact Match */
+.holdings-exact-page {
+  font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: row;
+  -webkit-font-smoothing: antialiased;
+}
+
+.holdings-exact-body {
+  margin-left: 220px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.holdings-exact-main {
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 32px 48px 32px;
+  box-sizing: border-box;
+}
+
+/* ===== TOP SUMMARY CARD ===== */
+.holdings-exact-summary-card {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  padding: 24px 28px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+  margin-bottom: 24px;
+}
+
+.summary-card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.summary-title-dropdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+}
+
+.summary-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.summary-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.summary-action-btn:hover {
+  border-color: #00c28e;
+  color: #00c28e;
+}
+
+.summary-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.summary-icon-btn:hover {
+  border-color: #00c28e;
+  color: #00c28e;
+}
+
+.summary-total-amount {
+  font-size: 32px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 18px 0;
+  letter-spacing: -0.5px;
+  font-feature-settings: "tnum" 1;
+}
+
+.summary-dashed-line {
+  border-top: 1px dashed #e2e8f0;
+  margin-bottom: 18px;
+}
+
+/* 3 Metrics Row */
+.summary-metrics-three-col {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.metric-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metric-box.left {
+  align-items: flex-start;
+}
+
+.metric-box.center {
+  align-items: center;
+}
+
+.metric-box.right {
+  align-items: flex-end;
+}
+
+.metric-lbl {
+  font-size: 13px;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.metric-val {
+  font-size: 16px;
+  font-weight: 700;
+  font-feature-settings: "tnum" 1;
+}
+
+.metric-val.dark {
+  color: #0f172a;
+}
+
+.metric-val.green {
+  color: #00c28e;
+}
+
+.metric-val.red {
+  color: #eb5757;
+}
+
+/* ===== HOLDINGS TABLE CARD ===== */
+.holdings-exact-table-card {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+}
+
+.table-exact-header {
+  display: flex;
+  align-items: center;
+  padding: 18px 28px;
+  border-bottom: 1px solid #f1f5f9;
+  background-color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.dropdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.dropdown.green {
+  color: #00c28e;
+}
+
+.col-company {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.col-spark {
+  width: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.col-price {
+  flex: 1.2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.col-returns {
+  flex: 1.2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.col-current {
+  flex: 1.4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.table-exact-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.table-exact-row {
+  display: flex;
+  align-items: center;
+  padding: 18px 28px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.table-exact-row:last-child {
+  border-bottom: none;
+}
+
+.table-exact-row:hover {
+  background-color: #f8fafc;
+}
+
+.stock-symbol-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.15px;
+}
+
+.stock-shares-info {
+  font-size: 12px;
+  font-weight: 500;
+  color: #94a3b8;
+  margin-top: 3px;
+}
+
+.price-top, .returns-top, .current-top {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  font-feature-settings: "tnum" 1;
+}
+
+.price-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  margin-top: 2px;
+  font-feature-settings: "tnum" 1;
+}
+
+.price-sub.green, .returns-top.green, .returns-sub.green {
+  color: #00c28e;
+}
+
+.returns-top.red, .returns-sub.red {
+  color: #eb5757;
+}
+
+.returns-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  margin-top: 2px;
+  font-feature-settings: "tnum" 1;
+}
+
+.invested-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #94a3b8;
+  margin-top: 2px;
+  font-feature-settings: "tnum" 1;
+}

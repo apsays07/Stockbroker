@@ -1,0 +1,108 @@
+/* Exact Stock Card CSS — Clean Intraday Style Match */
+.exact-stock-card {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+  min-height: 170px;
+}
+
+.exact-stock-card:hover {
+  transform: translateY(-2px);
+  border-color: #00c28e;
+  box-shadow: 0 4px 14px rgba(0, 194, 142, 0.08);
+}
+
+.exact-logo-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #eef2f6;
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.tata-logo-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.tata-text {
+  font-size: 9px;
+  font-weight: 800;
+  color: #00529b;
+  letter-spacing: 0.5px;
+  line-height: 1;
+}
+
+.tata-sub {
+  font-size: 5.5px;
+  font-weight: 700;
+  color: #00c28e;
+  letter-spacing: 0.2px;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.generic-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.exact-card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.exact-stock-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.15px;
+}
+
+.exact-stock-price {
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+  margin-top: 16px;
+  letter-spacing: -0.2px;
+  font-feature-settings: "tnum" 1;
+}
+
+.exact-stock-chg {
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 4px;
+  font-feature-settings: "tnum" 1;
+}
+
+.exact-stock-chg.green {
+  color: #00c28e;
+}
+
+.exact-stock-chg.red {
+  color: #eb5757;
+}
